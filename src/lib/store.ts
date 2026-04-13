@@ -78,7 +78,7 @@ export function createPrompt(
 
 export function updatePrompt(
   id: string,
-  updates: Partial<Pick<Prompt, "title" | "content" | "category" | "isPublic">>
+  updates: Partial<Pick<Prompt, "title" | "content" | "category" | "isPublic" | "imageUrl">>
 ): Prompt | null {
   const prompts = getPrompts();
   const index = prompts.findIndex((p) => p.id === id);

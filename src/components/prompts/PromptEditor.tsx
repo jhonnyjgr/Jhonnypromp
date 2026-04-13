@@ -27,6 +27,8 @@ import {
   Globe,
   Lock,
   Save,
+  ImageIcon,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { PromptCategory } from "@/types";
@@ -43,9 +45,11 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
   const [content, setContent] = useState("");
   const [category, setCategory] = useState<PromptCategory>("Escritura Creativa");
   const [isPublic, setIsPublic] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+  const [imagePreview, setImagePreview] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [errors, setErrors] = useState<{ title?: string; content?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; content?: string; imageUrl?: string }>({});
 
   useEffect(() => {
     if (promptId) {
@@ -58,6 +62,8 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
             setContent(data.prompt.content);
             setCategory(data.prompt.category);
             setIsPublic(data.prompt.isPublic);
+            setImageUrl(data.prompt.imageUrl ?? "");
+            if (data.prompt.imageUrl) setImagePreview(data.prompt.imageUrl);
           }
         })
         .catch(() => {
@@ -67,12 +73,25 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
     }
   }, [promptId]);
 
+  const handleImageUrlChange = (url: string) => {
+    setImageUrl(url);
+    if (url.trim()) {
+      setImagePreview(url.trim());
+    } else {
+      setImagePreview("");
+    }
+    if (errors.imageUrl) setErrors((p) => ({ ...p, imageUrl: undefined }));
+  };
+
   const validate = () => {
     const newErrors: typeof errors = {};
     if (!title.trim()) newErrors.title = "El título es obligatorio";
     else if (title.length > 200)
       newErrors.title = "El título debe tener menos de 200 caracteres";
     if (!content.trim()) newErrors.content = "El contenido es obligatorio";
+    if (imageUrl.trim() && !/^https?:\/\/.+\..+/.test(imageUrl.trim())) {
+      newErrors.imageUrl = "La URL de la imagen debe ser un enlace válido (https://...)";
+    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -91,6 +110,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
         content: content.trim(),
         category,
         isPublic,
+        imageUrl: imageUrl.trim(),
       };
 
       // For new prompts, include authorName
@@ -197,7 +217,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                 </Label>
                 <Textarea
                   id="content"
-                  placeholder="Escribe tu prompt aquí... Sé lo más detallado posible para mejores resultados con la IA."
+                  placeholder="Escribe tu prompt aquí... Puedes incluir URLs y enlaces. Sé lo más detallado posible para mejores resultados con la IA."
                   value={content}
                   onChange={(e) => {
                     setContent(e.target.value);
@@ -209,6 +229,55 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                 />
                 {errors.content && (
                   <p className="text-xs text-destructive">{errors.content}</p>
+                )}
+              </div>
+
+              {/* Image URL */}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="imageUrl" className="text-sm font-medium flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4" />
+                  URL de Imagen (opcional)
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="imageUrl"
+                    type="url"
+                    placeholder="https://ejemplo.com/imagen.png"
+                    value={imageUrl}
+                    onChange={(e) => handleImageUrlChange(e.target.value)}
+                    className={`text-sm flex-1 ${errors.imageUrl ? "border-destructive" : ""}`}
+                    disabled={saving}
+                  />
+                  {imageUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => { setImageUrl(""); setImagePreview(""); }}
+                      className="shrink-0 h-10 w-10"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+                {errors.imageUrl && (
+                  <p className="text-xs text-destructive">{errors.imageUrl}</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  Agrega una imagen relacionada con tu prompt. Se mostrará en la tarjeta del prompt.
+                </p>
+
+                {/* Image Preview */}
+                {imagePreview && (
+                  <div className="mt-2 rounded-xl overflow-hidden border border-border/50 bg-muted/30 relative group">
+                    <img
+                      src={imagePreview}
+                      alt="Vista previa"
+                      className="w-full h-48 object-cover"
+                      onError={() => setImagePreview("")}
+                    />
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
+                  </div>
                 )}
               </div>
 
@@ -243,11 +312,11 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                   )}
                   <div>
                     <p className="text-sm font-medium">
-                      {isPublic ? "Prompt Público" : "Prompt Privado"}
+                      {isPublic ? "Publicar en la Comunidad" : "Prompt Privado"}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {isPublic
-                        ? "Este prompt será visible en el feed de la comunidad"
+                        ? "Este prompt será visible para todos en el feed de la comunidad"
                         : "Solo tú puedes ver este prompt"}
                     </p>
                   </div>

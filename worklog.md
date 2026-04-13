@@ -114,3 +114,51 @@ Built a complete "Jhonny Prompt 365" - a prompt management and community web app
 
 ### Verification
 - ESLint passes with 0 errors after all fixes
+
+---
+
+## Feature Update: Clean Start + Images & Links - 2026-04-13
+
+### Changes Made
+
+**1. Empty seed data**
+- Cleared `data/prompts.json` to start with zero prompts. All prompts will be user-created.
+
+**2. Added `imageUrl` field to Prompt model**
+- `src/types/index.ts` — Added `imageUrl: string` to the `Prompt` interface
+- `src/lib/store.ts` — Updated `updatePrompt()` to accept `imageUrl` in the updates
+- `src/app/api/prompts/route.ts` — Updated POST to accept and save `imageUrl`
+
+**3. PromptEditor now supports image URL**
+- `src/components/prompts/PromptEditor.tsx` — Added optional image URL input with:
+  - URL validation (must be valid https:// link)
+  - Live image preview
+  - Remove button to clear the URL
+  - Image is included when creating or editing prompts
+  - Improved publish toggle label: "Publicar en la Comunidad"
+
+**4. PromptCard renders links and images inline**
+- `src/components/prompts/PromptCard.tsx` — Major upgrade:
+  - URLs in prompt content are automatically rendered as clickable links (open in new tab)
+  - Image URLs (jpg, png, gif, webp, svg, etc.) are rendered inline as actual images
+  - Cover image from `imageUrl` field shows as a card header with gradient overlay
+  - Image icon indicator in the card footer when content has images
+  - Used local regex functions to avoid react-hooks/immutability lint errors
+
+**5. HomePage trending section updated**
+- `src/components/home/HomePage.tsx` — Trending cards now show cover images
+- Empty state message when no community prompts exist yet
+- Conditional layout: image header when prompt has image, badge-only otherwise
+
+### Files Modified
+- `data/prompts.json` — Emptied seed data
+- `src/types/index.ts` — Added `imageUrl` to Prompt interface
+- `src/lib/store.ts` — Updated `updatePrompt` to support `imageUrl`
+- `src/app/api/prompts/route.ts` — Accept `imageUrl` on POST
+- `src/components/prompts/PromptEditor.tsx` — Image URL field + preview
+- `src/components/prompts/PromptCard.tsx` — Rich content rendering with links & images
+- `src/components/home/HomePage.tsx` — Cover images in trending + empty state
+
+### Verification
+- ESLint: 0 errors
+- TypeScript: 0 errors in src/ files

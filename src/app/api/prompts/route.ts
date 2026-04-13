@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { title, content, category, isPublic, authorName } = body;
+    const { title, content, category, isPublic, imageUrl, authorName } = body;
 
     if (!title || !content || !category || !authorName) {
       return NextResponse.json(
@@ -62,6 +62,7 @@ export async function POST(request: NextRequest) {
       content,
       category: category as PromptCategory,
       isPublic: isPublic ?? false,
+      imageUrl: imageUrl ?? "",
     });
 
     return NextResponse.json({ prompt }, { status: 201 });

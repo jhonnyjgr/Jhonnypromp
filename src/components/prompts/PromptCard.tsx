@@ -29,6 +29,8 @@ import {
   Globe,
   Lock,
   Check,
+  ExternalLink,
+  ImageIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Prompt, PromptWithAuthor } from "@/types";
@@ -40,6 +42,92 @@ interface PromptCardProps {
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
   showAuthor?: boolean;
+}
+
+/** Check if a URL points to an image */
+function isImageUrl(url: string): boolean {
+  return /\.(jpg|jpeg|png|gif|webp|svg|bmp|avif)(\?.*)?$/i.test(url);
+}
+
+/** Split text into text segments and URL segments */
+function splitTextWithUrls(text: string): string[] {
+  const regex = /(https?:\/\/[^\s<>""{}|\\^`\[\]]+)/g;
+  const parts = text.split(regex);
+  return parts;
+}
+
+/** Check if text contains URLs */
+function textContainsUrls(text: string): boolean {
+  return /(https?:\/\/[^\s<>""{}|\\^`\[\]]+)/.test(text);
+}
+
+/** Check if text contains image URLs */
+function textContainsImages(text: string): boolean {
+  const regex = /(https?:\/\/[^\s<>""{}|\\^`\[\]]+)/g;
+  const matches = text.match(regex);
+  if (!matches) return false;
+  return matches.some((url) => /\.(jpg|jpeg|png|gif|webp|svg|bmp|avif)(\?.*)?$/i.test(url));
+}
+
+/** Check if a string is a URL */
+function isUrlString(part: string): boolean {
+  return /^https?:\/\//.test(part);
+}
+
+/** Render content with clickable links and inline images */
+function RichContent({ text, expanded, isExpanded }: { text: string; expanded: boolean; isExpanded: boolean }) {
+  const displayText = expanded ? text : text.slice(0, 200);
+  const isLong = text.length > 200;
+
+  // Split text by URLs
+  const parts = splitTextWithUrls(displayText);
+
+  return (
+    <p className="text-sm text-muted-foreground leading-relaxed">
+      {parts.map((part, i) => {
+        if (isUrlString(part)) {
+
+          if (isImageUrl(part)) {
+            return (
+              <span key={i} className="inline-block mt-2">
+                <a
+                  href={part}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block"
+                >
+                  <img
+                    src={part}
+                    alt="Imagen del prompt"
+                    className="max-w-full h-40 object-cover rounded-lg border border-border/50 hover:opacity-90 transition-opacity"
+                    loading="lazy"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                </a>
+              </span>
+            );
+          }
+
+          return (
+            <a
+              key={i}
+              href={part}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-violet-600 dark:text-violet-400 hover:underline inline-flex items-center gap-1 break-all"
+            >
+              {part.length > 40 ? part.slice(0, 40) + "..." : part}
+              <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          );
+        }
+        return <span key={i}>{part}</span>;
+      })}
+      {!isExpanded && isLong && "..."}
+    </p>
+  );
 }
 
 export default function PromptCard({
@@ -71,6 +159,8 @@ export default function PromptCard({
   };
 
   const isLongContent = prompt.content.length > 200;
+  const hasImage = !!(prompt.imageUrl && prompt.imageUrl.trim());
+  const contentHasImages = textContainsImages(prompt.content);
 
   return (
     <>
@@ -81,57 +171,81 @@ export default function PromptCard({
         exit={{ opacity: 0, y: -10 }}
         transition={{ duration: 0.2 }}
       >
-        <Card className="h-full hover:shadow-lg hover:shadow-violet-500/5 hover:border-violet-300 dark:hover:border-violet-700 transition-all duration-300 group">
-          <CardHeader className="pb-3">
+        <Card className="h-full hover:shadow-lg hover:shadow-violet-500/5 hover:border-violet-300 dark:hover:border-violet-700 transition-all duration-300 group overflow-hidden">
+          {/* Cover Image */}
+          {hasImage && (
+            <div className="relative w-full h-48 overflow-hidden">
+              <img
+                src={prompt.imageUrl}
+                alt={prompt.title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                loading="lazy"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).parentElement!.style.display = "none";
+                }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
+              {/* Category badge on image */}
+              <Badge className="absolute top-3 left-3 text-xs bg-background/90 backdrop-blur-sm text-foreground border-border/50">
+                {getCategoryEmoji(prompt.category)} {prompt.category}
+              </Badge>
+              {prompt.isPublic ? (
+                <Globe className="absolute top-3 right-3 w-4 h-4 text-white drop-shadow" />
+              ) : isOwner ? (
+                <Lock className="absolute top-3 right-3 w-4 h-4 text-white/80 drop-shadow" />
+              ) : null}
+            </div>
+          )}
+
+          <CardHeader className={hasImage ? "pb-2 pt-3" : "pb-3"}>
             <div className="flex items-start justify-between gap-2">
               <CardTitle className="text-base font-semibold line-clamp-1 flex-1">
                 {prompt.title}
               </CardTitle>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Badge variant="secondary" className="text-xs">
-                  {getCategoryEmoji(prompt.category)} {prompt.category}
-                </Badge>
-                {prompt.isPublic ? (
-                  <Globe className="w-3.5 h-3.5 text-violet-500" />
-                ) : isOwner ? (
-                  <Lock className="w-3.5 h-3.5 text-muted-foreground" />
-                ) : null}
+              {!hasImage && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Badge variant="secondary" className="text-xs">
+                    {getCategoryEmoji(prompt.category)} {prompt.category}
+                  </Badge>
+                  {prompt.isPublic ? (
+                    <Globe className="w-3.5 h-3.5 text-violet-500" />
+                  ) : isOwner ? (
+                    <Lock className="w-3.5 h-3.5 text-muted-foreground" />
+                  ) : null}
+                </div>
+              )}
 
-                {isOwner && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <MoreVertical className="w-4 h-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => onEdit?.(prompt.id)}>
-                        <Pencil className="w-4 h-4 mr-2" />
-                        Editar
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="text-destructive"
-                        onClick={() => setDeleteOpen(true)}
-                      >
-                        <Trash2 className="w-4 h-4 mr-2" />
-                        Eliminar
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
+              {isOwner && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                    >
+                      <MoreVertical className="w-4 h-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => onEdit?.(prompt.id)}>
+                      <Pencil className="w-4 h-4 mr-2" />
+                      Editar
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="text-destructive"
+                      onClick={() => setDeleteOpen(true)}
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Eliminar
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             <div className="relative">
-              <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-                {expanded ? prompt.content : prompt.content.slice(0, 200)}
-                {!expanded && isLongContent && "..."}
-              </p>
+              <RichContent text={prompt.content} expanded={expanded} isExpanded={expanded} />
               {isLongContent && (
                 <button
                   onClick={() => setExpanded(!expanded)}
@@ -153,6 +267,11 @@ export default function PromptCard({
                   <Copy className="w-3 h-3" />
                   {prompt.copyCount}
                 </span>
+                {(hasImage || contentHasImages) && (
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <ImageIcon className="w-3 h-3" />
+                  </span>
+                )}
               </div>
               <Button
                 size="sm"
