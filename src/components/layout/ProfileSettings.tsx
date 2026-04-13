@@ -892,6 +892,7 @@ export default function ProfileSettings({
                       key={user.username}
                       className="rounded-xl border border-border/50 p-3 hover:border-amber-300 dark:hover:border-amber-700 transition-colors"
                     >
+                      {/* Row 1: Avatar + User Info */}
                       <div className="flex items-center gap-3">
                         {/* Avatar */}
                         <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-border bg-gradient-to-br from-violet-500 to-amber-500 flex items-center justify-center shrink-0">
@@ -957,92 +958,108 @@ export default function ProfileSettings({
                             )}
                           </div>
                         </div>
+                      </div>
 
-                        {/* Actions */}
-                        <div className="flex items-center gap-1 shrink-0">
-                          {/* Set VIP Duration */}
+                      {/* Row 2: Action buttons */}
+                      <div className="flex items-center gap-1 mt-2 pt-2 border-t border-border/40">
+                        <span className="text-[9px] text-muted-foreground/50 font-medium mr-1">Acciones:</span>
+                        {/* Set VIP Duration */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-[10px] gap-1 text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:hover:bg-amber-950/20"
+                          onClick={() => {
+                            setEditingVipDays(user.username);
+                            setVipDaysInput(user.isVip && user.vipExpiryDate ? String(user.vipRemainingDays) : "30");
+                          }}
+                          title="Asignar duracion VIP"
+                          disabled={adminActionLoading}
+                        >
+                          <Clock className="w-3 h-3" />
+                          VIP
+                        </Button>
+                        {/* Remove VIP (only if VIP) */}
+                        {user.isVip && (
                           <Button
                             variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-amber-500 hover:text-amber-600"
-                            onClick={() => {
-                              setEditingVipDays(user.username);
-                              setVipDaysInput(user.isVip && user.vipExpiryDate ? String(user.vipRemainingDays) : "30");
-                            }}
-                            title="Asignar duracion VIP"
+                            size="sm"
+                            className="h-6 px-2 text-[10px] gap-1 text-destructive hover:bg-destructive/10"
+                            onClick={() => handleToggleVip(user.username, true)}
+                            title="Quitar VIP"
                             disabled={adminActionLoading}
                           >
-                            <Clock className="w-3.5 h-3.5" />
+                            <Crown className="w-3 h-3" />
+                            Quitar
                           </Button>
-                          {/* Remove VIP (only if VIP) */}
-                          {user.isVip && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-7 w-7 text-destructive hover:text-destructive"
-                              onClick={() => handleToggleVip(user.username, true)}
-                              title="Quitar VIP"
-                              disabled={adminActionLoading}
-                            >
-                              <Crown className="w-3.5 h-3.5" />
-                            </Button>
-                          )}
-                          {/* Toggle Edit Community Permission */}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={`h-7 w-7 ${user.canEditCommunity ? "text-violet-500 hover:text-violet-600" : "text-muted-foreground hover:text-violet-500"}`}
-                            onClick={() => handleToggleEditPermission(user.username, "community", user.canEditCommunity)}
-                            title={user.canEditCommunity ? "Quitar permiso edicion comunidad" : "Otorgar permiso edicion comunidad"}
-                            disabled={adminActionLoading}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </Button>
-                          {/* Toggle Edit VIP Zone Permission */}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className={`h-7 w-7 ${user.canEditVipZone ? "text-emerald-500 hover:text-emerald-600" : "text-muted-foreground hover:text-emerald-500"}`}
-                            onClick={() => handleToggleEditPermission(user.username, "vipZone", user.canEditVipZone)}
-                            title={user.canEditVipZone ? "Quitar permiso edicion Zona VIP" : "Otorgar permiso edicion Zona VIP"}
-                            disabled={adminActionLoading}
-                          >
-                            <Gem className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => {
-                              setEditingPhoto(user.username);
-                              setEditingPhotoUrl(user.profilePhotoUrl);
-                            }}
-                            title="Cambiar foto"
-                          >
-                            <ImagePlus className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={() => {
-                              setEditingPassword(user.username);
-                              setEditingNewPassword("");
-                            }}
-                            title="Cambiar contrasena"
-                          >
-                            <KeyRound className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-destructive hover:text-destructive"
-                            onClick={() => setDeleteUserConfirm(user.username)}
-                            title="Eliminar usuario"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </div>
+                        )}
+                        <div className="w-px h-4 bg-border/60 mx-0.5" />
+                        {/* Toggle Edit Community Permission */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className={`h-6 px-2 text-[10px] gap-1 ${user.canEditCommunity ? "text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-950/20" : "text-muted-foreground hover:text-violet-500"}`}
+                          onClick={() => handleToggleEditPermission(user.username, "community", user.canEditCommunity)}
+                          title={user.canEditCommunity ? "Quitar permiso edicion comunidad" : "Otorgar permiso edicion comunidad"}
+                          disabled={adminActionLoading}
+                        >
+                          <Pencil className="w-3 h-3" />
+                          Comunidad
+                        </Button>
+                        {/* Toggle Edit VIP Zone Permission */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className={`h-6 px-2 text-[10px] gap-1 ${user.canEditVipZone ? "text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20" : "text-muted-foreground hover:text-emerald-500"}`}
+                          onClick={() => handleToggleEditPermission(user.username, "vipZone", user.canEditVipZone)}
+                          title={user.canEditVipZone ? "Quitar permiso edicion Zona VIP" : "Otorgar permiso edicion Zona VIP"}
+                          disabled={adminActionLoading}
+                        >
+                          <Gem className="w-3 h-3" />
+                          Zona VIP
+                        </Button>
+                        <div className="w-px h-4 bg-border/60 mx-0.5" />
+                        {/* Change Photo */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-[10px] gap-1 text-muted-foreground hover:text-foreground"
+                          onClick={() => {
+                            setEditingPhoto(user.username);
+                            setEditingPhotoUrl(user.profilePhotoUrl);
+                          }}
+                          title="Cambiar foto"
+                          disabled={adminActionLoading}
+                        >
+                          <ImagePlus className="w-3 h-3" />
+                          Foto
+                        </Button>
+                        {/* Change Password */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-[10px] gap-1 text-muted-foreground hover:text-foreground"
+                          onClick={() => {
+                            setEditingPassword(user.username);
+                            setEditingNewPassword("");
+                          }}
+                          title="Cambiar contrasena"
+                          disabled={adminActionLoading}
+                        >
+                          <KeyRound className="w-3 h-3" />
+                          Clave
+                        </Button>
+                        {/* Delete User */}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-[10px] gap-1 text-destructive hover:bg-destructive/10 ml-auto"
+                          onClick={() => setDeleteUserConfirm(user.username)}
+                          title="Eliminar usuario"
+                          disabled={adminActionLoading}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Eliminar
+                        </Button>
                       </div>
 
                       {/* Inline: Set VIP Duration */}
