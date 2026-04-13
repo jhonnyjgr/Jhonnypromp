@@ -685,9 +685,14 @@ export default function ChatPanel() {
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold truncate">
-                              {user.username}
-                            </p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-sm font-semibold truncate">
+                                {user.username}
+                              </p>
+                              {user.isVip && (
+                                <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                              )}
+                            </div>
                             <p className="text-xs text-muted-foreground">
                               Toca para chatear
                             </p>

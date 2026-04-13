@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
+import { useProfile } from "@/context/ProfileContext";
+import { useNavigation } from "@/context/NavigationContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -22,17 +24,42 @@ import {
   Sparkles,
   FileText,
 } from "lucide-react";
+import { toast } from "sonner";
 import PromptCard from "./PromptCard";
 import type { PromptWithAuthor } from "@/types";
 import { CATEGORIES } from "@/types";
 
+interface VipUserData {
+  username: string;
+  isVip: boolean;
+}
+
 export default function CommunityFeed() {
+  const { profileName, isVip } = useProfile();
+  const { navigate } = useNavigation();
   const [prompts, setPrompts] = useState<PromptWithAuthor[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
   const [sort, setSort] = useState<string>("newest");
   const [trending, setTrending] = useState<PromptWithAuthor[]>([]);
+  const [vipUsers, setVipUsers] = useState<VipUserData[]>([]);
+
+  // Fetch VIP users to show badges on authors
+  useEffect(() => {
+    fetch("/api/auth/users")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.users) {
+          setVipUsers(data.users.map((u: VipUserData) => ({ username: u.username.toLowerCase(), isVip: !!u.isVip })));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const isAuthorVip = (username: string): boolean => {
+    return vipUsers.some((u) => u.username === username.toLowerCase() && u.isVip);
+  };
 
   const fetchPrompts = useCallback(async () => {
     setLoading(true);
@@ -64,6 +91,24 @@ export default function CommunityFeed() {
       .then((data) => setTrending(data.prompts.slice(0, 3)))
       .catch(() => {});
   }, []);
+
+  const handleVipEdit = (id: string) => {
+    navigate("prompt-editor", id);
+  };
+
+  const handleVipDelete = async (id: string) => {
+    try {
+      const res = await fetch(`/api/prompts/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setPrompts((prev) => prev.filter((p) => p.id !== id));
+        toast.success("Prompt eliminado de la comunidad");
+      } else {
+        toast.error("Error al eliminar el prompt");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+  };
 
   const trendingCategories = prompts.reduce(
     (acc, p) => {
@@ -205,13 +250,21 @@ export default function CommunityFeed() {
         ) : prompts.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <AnimatePresence mode="popLayout">
-              {prompts.map((prompt) => (
-                <PromptCard
-                  key={prompt.id}
-                  prompt={prompt}
-                  showAuthor={true}
-                />
-              ))}
+              {prompts.map((prompt) => {
+                const isOwner = profileName?.toLowerCase() === prompt.authorUsername?.toLowerCase();
+                return (
+                  <PromptCard
+                    key={prompt.id}
+                    prompt={prompt}
+                    showAuthor={true}
+                    isOwner={isOwner}
+                    isVipUser={!!isVip && !isOwner}
+                    authorIsVip={isAuthorVip(prompt.authorUsername ?? "")}
+                    onEdit={!!isVip ? handleVipEdit : undefined}
+                    onDelete={!!isVip ? handleVipDelete : undefined}
+                  />
+                );
+              })}
             </AnimatePresence>
           </div>
         ) : (

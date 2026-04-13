@@ -154,3 +154,30 @@ Stage Summary:
 - Panel izquierdo violeta para login, panel derecho ámbar para registro
 - Desde la Zona VIP se puede otorgar o quitar el emblema VIP a cualquier usuario con un click
 - El emblema VIP es visible en el chat, navbar y comunidad para todos los usuarios
+
+---
+Task ID: 7
+Agent: Main Agent
+Task: Mostrar emblema VIP en usuarios disponibles del chat y dar superpoder VIP de editar/eliminar prompts públicos
+
+Work Log:
+- Actualicé `src/components/layout/ChatPanel.tsx`: añadí corona VIP junto al nombre en la sección "Usuarios disponibles"
+- Actualicé `src/components/prompts/PromptCard.tsx`:
+  - Añadido prop `isVipUser` para que usuarios VIP puedan ver menú editar/eliminar en prompts públicos de otros
+  - Añadido prop `authorIsVip` para mostrar corona VIP junto al @author en la comunidad
+  - Importado icono `Crown`
+  - Menú condicional: VIP ve "Editar prompt" + "Eliminar" + "Compartir en Redes"; Owner ve opciones completas
+- Reescribí `src/components/prompts/CommunityFeed.tsx`:
+  - Fetch lista de usuarios con estado VIP desde `/api/auth/users`
+  - Función `isAuthorVip()` para determinar si el autor del prompt tiene emblema
+  - Pasa `isVipUser`, `authorIsVip`, `onEdit`, `onDelete` a cada PromptCard
+  - VIP users pueden editar cualquier prompt público (navega al editor)
+  - VIP users pueden eliminar cualquier prompt público (con toast de confirmación)
+- Verificación: 0 errores ESLint
+
+Stage Summary:
+- En el chat, los usuarios con emblema VIP ahora muestran la corona en la lista "Usuarios disponibles"
+- En el feed de la comunidad, cada prompt muestra corona VIP si su autor es VIP
+- Usuarios VIP pueden editar y eliminar cualquier prompt público de la comunidad (no solo los suyos)
+- El menú de opciones muestra "Editar prompt" para VIP y "Editar" para el dueño original
+- Todos los prompts públicos son gestionables por usuarios VIP

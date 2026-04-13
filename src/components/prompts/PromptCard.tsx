@@ -37,6 +37,7 @@ import {
   ImageIcon,
   Play,
   Share2,
+  Crown,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Prompt } from "@/types";
@@ -47,6 +48,8 @@ import EmbedRenderer from "@/components/ui/embed-renderer";
 interface PromptCardProps {
   prompt: Prompt & { authorUsername?: string };
   isOwner?: boolean;
+  isVipUser?: boolean;
+  authorIsVip?: boolean;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
   onShareToCommunity?: (id: string) => void;
@@ -128,6 +131,8 @@ function RichContent({ text, expanded, isExpanded }: { text: string; expanded: b
 export default function PromptCard({
   prompt,
   isOwner = false,
+  isVipUser = false,
+  authorIsVip = false,
   onEdit,
   onDelete,
   onShareToCommunity,
@@ -253,7 +258,7 @@ export default function PromptCard({
                 </div>
               )}
 
-              {isOwner && (
+              {(isOwner || (isVipUser && prompt.isPublic)) && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -265,11 +270,19 @@ export default function PromptCard({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => onEdit?.(prompt.id)}>
-                      <Pencil className="w-4 h-4 mr-2" />
-                      Editar
-                    </DropdownMenuItem>
-                    {!prompt.isPublic && (
+                    {isOwner && (
+                      <DropdownMenuItem onClick={() => onEdit?.(prompt.id)}>
+                        <Pencil className="w-4 h-4 mr-2" />
+                        Editar
+                      </DropdownMenuItem>
+                    )}
+                    {isVipUser && !isOwner && prompt.isPublic && (
+                      <DropdownMenuItem onClick={() => onEdit?.(prompt.id)}>
+                        <Pencil className="w-4 h-4 mr-2" />
+                        Editar prompt
+                      </DropdownMenuItem>
+                    )}
+                    {isOwner && !prompt.isPublic && (
                       <DropdownMenuItem onClick={() => setShareOpen(true)} className="text-violet-600 dark:text-violet-400">
                         <Share2 className="w-4 h-4 mr-2" />
                         Compartir a la Comunidad
@@ -337,8 +350,11 @@ export default function PromptCard({
             <div className="flex items-center justify-between pt-2 border-t border-border/50">
               <div className="flex items-center gap-2">
                 {showAuthor && prompt.authorUsername && (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
                     @{prompt.authorUsername}
+                    {authorIsVip && (
+                      <Crown className="w-3 h-3 text-amber-500" />
+                    )}
                   </span>
                 )}
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
