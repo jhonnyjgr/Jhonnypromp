@@ -16,16 +16,16 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Jhonny Prompt 365 - Craft, Save & Share AI Prompts",
+  title: "Jhonny Prompt 365 - Crea, Guarda y Comparte Prompts de IA",
   description:
-    "Your all-in-one platform for managing AI prompts. Build your personal library, discover community favorites, and never lose a great prompt again.",
+    "Tu plataforma todo en uno para gestionar prompts de IA. Construye tu biblioteca personal, descubre los favoritos de la comunidad y nunca pierdas un buen prompt.",
   keywords: [
     "prompts",
-    "AI prompts",
-    "prompt management",
+    "prompts de IA",
+    "gestión de prompts",
     "ChatGPT",
-    "prompt library",
-    "community",
+    "biblioteca de prompts",
+    "comunidad",
   ],
   icons: {
     icon: "/logo-icon.png",
@@ -38,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="es" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >

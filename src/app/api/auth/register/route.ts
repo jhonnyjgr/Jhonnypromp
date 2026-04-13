@@ -9,28 +9,28 @@ export async function POST(request: NextRequest) {
 
     if (!username || !email || !password) {
       return NextResponse.json(
-        { error: "Username, email, and password are required" },
+        { error: "El nombre de usuario, correo y contraseña son obligatorios" },
         { status: 400 }
       );
     }
 
     if (username.length < 3) {
       return NextResponse.json(
-        { error: "Username must be at least 3 characters" },
+        { error: "El nombre de usuario debe tener al menos 3 caracteres" },
         { status: 400 }
       );
     }
 
     if (password.length < 6) {
       return NextResponse.json(
-        { error: "Password must be at least 6 characters" },
+        { error: "La contraseña debe tener al menos 6 caracteres" },
         { status: 400 }
       );
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json(
-        { error: "Invalid email format" },
+        { error: "Formato de correo electrónico inválido" },
         { status: 400 }
       );
     }
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     const existingEmail = getUserByEmail(email);
     if (existingEmail) {
       return NextResponse.json(
-        { error: "Email already registered" },
+        { error: "El correo electrónico ya está registrado" },
         { status: 409 }
       );
     }
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     const existingUsername = getUserByUsername(username);
     if (existingUsername) {
       return NextResponse.json(
-        { error: "Username already taken" },
+        { error: "El nombre de usuario ya está en uso" },
         { status: 409 }
       );
     }
@@ -58,12 +58,12 @@ export async function POST(request: NextRequest) {
     setSessionCookie(user.id);
 
     return NextResponse.json(
-      { message: "Registration successful", user: safe },
+      { message: "Registro exitoso", user: safe },
       { status: 201 }
     );
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }

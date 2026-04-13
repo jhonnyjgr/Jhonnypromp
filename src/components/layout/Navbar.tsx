@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useNavigation } from "@/context/NavigationContext";
 import { Button } from "@/components/ui/button";
@@ -35,14 +34,14 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
-    { page: "home" as const, label: "Home", icon: Home },
+    { page: "home" as const, label: "Inicio", icon: Home },
     ...(user
       ? [
-          { page: "my-prompts" as const, label: "My Prompts", icon: BookOpen },
-          { page: "community" as const, label: "Community", icon: Users },
+          { page: "my-prompts" as const, label: "Mis Prompts", icon: BookOpen },
+          { page: "community" as const, label: "Comunidad", icon: Users },
         ]
       : [
-          { page: "community" as const, label: "Community", icon: Users },
+          { page: "community" as const, label: "Comunidad", icon: Users },
         ]),
   ];
 
@@ -109,7 +108,7 @@ export default function Navbar() {
             >
               <Sun className="w-4 h-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
               <Moon className="absolute w-4 h-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-              <span className="sr-only">Toggle theme</span>
+              <span className="sr-only">Cambiar tema</span>
             </Button>
 
             {loading ? null : user ? (
@@ -134,18 +133,18 @@ export default function Navbar() {
                     onClick={() => handleNav("my-prompts")}
                   >
                     <BookOpen className="w-4 h-4 mr-2" />
-                    My Prompts
+                    Mis Prompts
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => handleNav("community")}
                   >
                     <Users className="w-4 h-4 mr-2" />
-                    Community
+                    Comunidad
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={logout}>
                     <LogOut className="w-4 h-4 mr-2" />
-                    Log out
+                    Cerrar sesión
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -157,14 +156,14 @@ export default function Navbar() {
                   className="text-sm"
                 >
                   <LogIn className="w-4 h-4 mr-2" />
-                  Log in
+                  Iniciar sesión
                 </Button>
                 <Button
                   onClick={() => handleNav("register")}
                   className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white text-sm shadow-md"
                 >
                   <UserPlus className="w-4 h-4 mr-2" />
-                  Sign up
+                  Registrarse
                 </Button>
               </div>
             )}
@@ -204,14 +203,14 @@ export default function Navbar() {
                           className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent w-full"
                         >
                           <LogIn className="w-5 h-5" />
-                          Log in
+                          Iniciar sesión
                         </button>
                         <button
                           onClick={() => handleNav("register")}
                           className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30 w-full mt-1"
                         >
                           <UserPlus className="w-5 h-5" />
-                          Sign up
+                          Registrarse
                         </button>
                       </div>
                     </>

@@ -3,9 +3,8 @@ import {
   getPromptsByUserId,
   getPromptsWithAuthor,
   createPrompt,
-  getCurrentUser,
 } from "@/lib/store";
-import { simpleHash, safeUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import type { PromptCategory } from "@/types";
 
 export async function GET(request: NextRequest) {
@@ -22,7 +21,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ prompts: allPrompts });
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }
@@ -33,7 +32,7 @@ export async function POST(request: NextRequest) {
     const user = getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { error: "Authentication required" },
+        { error: "Se requiere autenticación" },
         { status: 401 }
       );
     }
@@ -43,29 +42,28 @@ export async function POST(request: NextRequest) {
 
     if (!title || !content || !category) {
       return NextResponse.json(
-        { error: "Title, content, and category are required" },
+        { error: "El título, contenido y categoría son obligatorios" },
         { status: 400 }
       );
     }
 
     if (title.length > 200) {
       return NextResponse.json(
-        { error: "Title must be under 200 characters" },
+        { error: "El título debe tener menos de 200 caracteres" },
         { status: 400 }
       );
     }
 
-    if (!Object.values(["Creative Writing", "Programming", "Business", "Education", "Gaming", "Marketing", "AI & ML", "Content", "Other"]).includes(category)) {
+    const validCategories: string[] = ["Escritura Creativa", "Programación", "Negocios", "Educación", "Gaming", "Marketing", "IA y ML", "Contenido", "Otros"];
+    if (!validCategories.includes(category)) {
       return NextResponse.json(
-        { error: "Invalid category" },
+        { error: "Categoría inválida" },
         { status: 400 }
       );
     }
 
-    // Re-lookup user with password for store consistency
-    const fullUser = { ...user, password: simpleHash("placeholder") };
     const prompt = createPrompt({
-      userId: fullUser.id,
+      userId: user.id,
       title,
       content,
       category: category as PromptCategory,
@@ -75,7 +73,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ prompt }, { status: 201 });
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }

@@ -32,15 +32,15 @@ export default function RegisterForm() {
 
   const validate = () => {
     const newErrors: typeof errors = {};
-    if (!username) newErrors.username = "Username is required";
+    if (!username) newErrors.username = "El nombre de usuario es obligatorio";
     else if (username.length < 3)
-      newErrors.username = "Username must be at least 3 characters";
-    if (!email) newErrors.email = "Email is required";
+      newErrors.username = "El nombre de usuario debe tener al menos 3 caracteres";
+    if (!email) newErrors.email = "El correo electrónico es obligatorio";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      newErrors.email = "Invalid email format";
-    if (!password) newErrors.password = "Password is required";
+      newErrors.email = "Formato de correo electrónico inválido";
+    if (!password) newErrors.password = "La contraseña es obligatoria";
     else if (password.length < 6)
-      newErrors.password = "Password must be at least 6 characters";
+      newErrors.password = "La contraseña debe tener al menos 6 caracteres";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -54,10 +54,10 @@ export default function RegisterForm() {
     setLoading(false);
 
     if (result.success) {
-      toast.success("Account created successfully!");
+      toast.success("¡Cuenta creada exitosamente!");
       navigate("home");
     } else {
-      toast.error(result.error ?? "Registration failed");
+      toast.error(result.error ?? "Error al registrar");
     }
   };
 
@@ -74,9 +74,9 @@ export default function RegisterForm() {
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-600 to-amber-500 flex items-center justify-center mx-auto mb-4 shadow-lg">
             <UserPlus className="w-7 h-7 text-white" />
           </div>
-          <h1 className="text-2xl font-bold">Create your account</h1>
+          <h1 className="text-2xl font-bold">Crea tu cuenta</h1>
           <p className="text-muted-foreground mt-1">
-            Join Jhonny Prompt 365 today
+            Únete a Jhonny Prompt 365 hoy
           </p>
         </div>
 
@@ -84,7 +84,7 @@ export default function RegisterForm() {
           <form onSubmit={handleSubmit}>
             <CardContent className="pt-6 flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="username">Username</Label>
+                <Label htmlFor="username">Nombre de Usuario</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -107,13 +107,13 @@ export default function RegisterForm() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">Correo Electrónico</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder="tu@ejemplo.com"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -129,7 +129,7 @@ export default function RegisterForm() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">Contraseña</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -163,17 +163,17 @@ export default function RegisterForm() {
                 ) : (
                   <UserPlus className="w-4 h-4 mr-2" />
                 )}
-                Create Account
+                Crear Cuenta
               </Button>
 
               <p className="text-sm text-muted-foreground text-center">
-                Already have an account?{" "}
+                ¿Ya tienes una cuenta?{" "}
                 <button
                   type="button"
                   onClick={() => navigate("login")}
                   className="text-violet-600 dark:text-violet-400 hover:underline font-medium"
                 >
-                  Log in
+                  Inicia sesión
                 </button>
               </p>
             </CardFooter>

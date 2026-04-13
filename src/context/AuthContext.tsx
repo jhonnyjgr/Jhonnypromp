@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return { success: false, error: data.error };
     } catch {
-      return { success: false, error: "Network error. Please try again." };
+      return { success: false, error: "Error de red. Inténtalo de nuevo." };
     }
   };
 
@@ -70,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return { success: false, error: data.error };
     } catch {
-      return { success: false, error: "Network error. Please try again." };
+      return { success: false, error: "Error de red. Inténtalo de nuevo." };
     }
   };
 
@@ -94,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
+    throw new Error("useAuth debe usarse dentro de un AuthProvider");
   }
   return context;
 }

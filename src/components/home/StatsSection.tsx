@@ -23,7 +23,7 @@ export default function StatsSection() {
 
   const statItems = [
     {
-      label: "Active Users",
+      label: "Usuarios Activos",
       value: stats?.totalUsers ?? 0,
       icon: Users,
       suffix: "+",
@@ -31,7 +31,7 @@ export default function StatsSection() {
       bg: "bg-violet-100 dark:bg-violet-950/50",
     },
     {
-      label: "Total Prompts",
+      label: "Total de Prompts",
       value: stats?.totalPrompts ?? 0,
       icon: FileText,
       suffix: "+",
@@ -39,7 +39,7 @@ export default function StatsSection() {
       bg: "bg-amber-100 dark:bg-amber-950/50",
     },
     {
-      label: "Community Prompts",
+      label: "Prompts Comunitarios",
       value: stats?.communityPrompts ?? 0,
       icon: Globe,
       suffix: "+",
@@ -47,7 +47,7 @@ export default function StatsSection() {
       bg: "bg-emerald-100 dark:bg-emerald-950/50",
     },
     {
-      label: "Times Copied",
+      label: "Veces Copiados",
       value: stats?.totalCopies ?? 0,
       icon: Copy,
       suffix: "+",
@@ -68,10 +68,10 @@ export default function StatsSection() {
             className="text-center mb-10"
           >
             <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
-              Growing Every Day
+              Creciendo Cada Día
             </h2>
             <p className="text-violet-200 text-sm sm:text-base">
-              Join our community of prompt enthusiasts
+              Únete a nuestra comunidad de entusiastas de los prompts
             </p>
           </motion.div>
 

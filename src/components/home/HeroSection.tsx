@@ -36,24 +36,25 @@ export default function HeroSection() {
             {/* Badge */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-100 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 text-xs font-medium w-fit">
               <Sparkles className="w-3.5 h-3.5" />
-              Your daily prompt companion
+              Tu compañero diario de prompts
             </div>
 
             {/* Heading */}
             <div className="flex flex-col gap-3">
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
-                Craft. Save.{" "}
-                <span className="gradient-text">Share.</span>
+                Crea. Guarda.{" "}
+                <span className="gradient-text">Comparte.</span>
                 <br />
                 <span className="text-3xl sm:text-4xl lg:text-5xl font-bold text-muted-foreground">
-                  Every day of the year.
+                  Todos los días del año.
                 </span>
               </h1>
             </div>
 
             <p className="text-lg text-muted-foreground max-w-lg leading-relaxed">
-              Jhonny Prompt 365 is your all-in-one platform for managing AI prompts.
-              Build your personal library, discover community favorites, and never lose a great prompt again.
+              Jhonny Prompt 365 es tu plataforma todo en uno para gestionar prompts de IA.
+              Construye tu biblioteca personal, descubre los favoritos de la comunidad
+              y nunca pierdas un buen prompt otra vez.
             </p>
 
             {/* CTAs */}
@@ -66,7 +67,7 @@ export default function HeroSection() {
                     className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
                   >
                     <BookOpen className="w-4 h-4 mr-2" />
-                    My Prompts
+                    Mis Prompts
                   </Button>
                   <Button
                     onClick={() => navigate("community")}
@@ -75,7 +76,7 @@ export default function HeroSection() {
                     className="border-violet-300 dark:border-violet-700"
                   >
                     <Users className="w-4 h-4 mr-2" />
-                    Browse Community
+                    Ver Comunidad
                   </Button>
                 </>
               ) : (
@@ -85,7 +86,7 @@ export default function HeroSection() {
                     size="lg"
                     className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
                   >
-                    Get Started Free
+                    Comenzar Gratis
                     <ArrowRight className="w-4 h-4 ml-2" />
                   </Button>
                   <Button
@@ -95,7 +96,7 @@ export default function HeroSection() {
                     className="border-violet-300 dark:border-violet-700"
                   >
                     <Users className="w-4 h-4 mr-2" />
-                    Browse Community
+                    Ver Comunidad
                   </Button>
                 </>
               )}
@@ -115,7 +116,7 @@ export default function HeroSection() {
               <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-violet-200/50 dark:border-violet-800/30">
                 <Image
                   src="/hero-bg.png"
-                  alt="Jhonny Prompt 365 Hero"
+                  alt="Jhonny Prompt 365"
                   width={1344}
                   height={768}
                   className="w-full h-auto"
@@ -135,7 +136,7 @@ export default function HeroSection() {
                 </div>
                 <div>
                   <p className="text-xs font-semibold">365 Prompts</p>
-                  <p className="text-[10px] text-muted-foreground">One for each day</p>
+                  <p className="text-[10px] text-muted-foreground">Uno para cada día</p>
                 </div>
               </motion.div>
             </div>

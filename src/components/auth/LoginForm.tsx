@@ -9,15 +9,11 @@ import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { motion } from "framer-motion";
 import { LogIn, Loader2, Mail, Lock } from "lucide-react";
 import { toast } from "sonner";
-import Link from "next/link";
 
 export default function LoginForm() {
   const { login } = useAuth();
@@ -29,10 +25,10 @@ export default function LoginForm() {
 
   const validate = () => {
     const newErrors: typeof errors = {};
-    if (!email) newErrors.email = "Email is required";
+    if (!email) newErrors.email = "El correo electrónico es obligatorio";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      newErrors.email = "Invalid email format";
-    if (!password) newErrors.password = "Password is required";
+      newErrors.email = "Formato de correo electrónico inválido";
+    if (!password) newErrors.password = "La contraseña es obligatoria";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -46,10 +42,10 @@ export default function LoginForm() {
     setLoading(false);
 
     if (result.success) {
-      toast.success(`Welcome back!`);
+      toast.success("¡Bienvenido de nuevo!");
       navigate("home");
     } else {
-      toast.error(result.error ?? "Login failed");
+      toast.error(result.error ?? "Error al iniciar sesión");
     }
   };
 
@@ -66,9 +62,9 @@ export default function LoginForm() {
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-600 to-amber-500 flex items-center justify-center mx-auto mb-4 shadow-lg">
             <LogIn className="w-7 h-7 text-white" />
           </div>
-          <h1 className="text-2xl font-bold">Welcome back</h1>
+          <h1 className="text-2xl font-bold">Bienvenido de nuevo</h1>
           <p className="text-muted-foreground mt-1">
-            Log in to your Jhonny Prompt 365 account
+            Inicia sesión en tu cuenta de Jhonny Prompt 365
           </p>
         </div>
 
@@ -76,13 +72,13 @@ export default function LoginForm() {
           <form onSubmit={handleSubmit}>
             <CardContent className="pt-6 flex flex-col gap-4">
               <div className="flex flex-col gap-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">Correo Electrónico</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder="tu@ejemplo.com"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -98,7 +94,7 @@ export default function LoginForm() {
               </div>
 
               <div className="flex flex-col gap-2">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password">Contraseña</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
@@ -132,17 +128,17 @@ export default function LoginForm() {
                 ) : (
                   <LogIn className="w-4 h-4 mr-2" />
                 )}
-                Log in
+                Iniciar Sesión
               </Button>
 
               <p className="text-sm text-muted-foreground text-center">
-                Don&apos;t have an account?{" "}
+                ¿No tienes una cuenta?{" "}
                 <button
                   type="button"
                   onClick={() => navigate("register")}
                   className="text-violet-600 dark:text-violet-400 hover:underline font-medium"
                 >
-                  Sign up
+                  Regístrate
                 </button>
               </p>
             </CardFooter>
@@ -152,7 +148,7 @@ export default function LoginForm() {
         {/* Demo hint */}
         <div className="mt-6 text-center">
           <p className="text-xs text-muted-foreground">
-            Demo: use any seed email like jhonny@prompt365.com (any password works for demo accounts)
+            Demo: usa cualquier correo de ejemplo como jhonny@prompt365.com (cualquier contraseña funciona)
           </p>
         </div>
       </motion.div>

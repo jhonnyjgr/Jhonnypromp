@@ -14,44 +14,44 @@ import {
 const features = [
   {
     icon: BookOpen,
-    title: "Personal Library",
+    title: "Biblioteca Personal",
     description:
-      "Organize your prompts with categories, tags, and a rich editor. Never lose a great prompt again.",
+      "Organiza tus prompts con categorías, etiquetas y un editor completo. Nunca pierdas un buen prompt de nuevo.",
     color: "from-violet-500 to-violet-600",
   },
   {
     icon: Share2,
-    title: "Community Sharing",
+    title: "Compartir con la Comunidad",
     description:
-      "Share your best prompts with the community and discover what others are creating.",
+      "Comparte tus mejores prompts con la comunidad y descubre lo que otros están creando.",
     color: "from-amber-500 to-amber-600",
   },
   {
     icon: Search,
-    title: "Smart Search",
+    title: "Búsqueda Inteligente",
     description:
-      "Find prompts instantly by category, keyword, or popularity. Filter and sort your way.",
+      "Encuentra prompts al instante por categoría, palabra clave o popularidad. Filtra y ordena a tu manera.",
     color: "from-emerald-500 to-emerald-600",
   },
   {
     icon: Shield,
-    title: "Privacy Control",
+    title: "Control de Privacidad",
     description:
-      "Keep prompts private or share publicly. You decide what the community sees.",
+      "Mantén tus prompts privados o compártelos públicamente. Tú decides qué ve la comunidad.",
     color: "from-blue-500 to-blue-600",
   },
   {
     icon: Zap,
-    title: "Quick Copy",
+    title: "Copia Rápida",
     description:
-      "One-click copy to clipboard. Use prompts instantly in ChatGPT, Claude, or any AI tool.",
+      "Copia al portapapeles con un solo clic. Usa los prompts al instante en ChatGPT, Claude o cualquier herramienta de IA.",
     color: "from-rose-500 to-rose-600",
   },
   {
     icon: Layers,
-    title: "9 Categories",
+    title: "9 Categorías",
     description:
-      "From Creative Writing to AI & ML, find prompts organized by domain and use case.",
+      "Desde Escritura Creativa hasta IA y ML, encuentra prompts organizados por dominio y caso de uso.",
     color: "from-teal-500 to-teal-600",
   },
 ];
@@ -83,11 +83,11 @@ export default function FeaturesSection() {
             transition={{ duration: 0.5 }}
           >
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">
-              Everything you need for{" "}
-              <span className="gradient-text">prompt mastery</span>
+              Todo lo que necesitas para{" "}
+              <span className="gradient-text">dominar los prompts</span>
             </h2>
             <p className="text-lg text-muted-foreground">
-              A complete toolkit for prompt engineers, writers, and AI enthusiasts.
+              Un kit de herramientas completo para ingenieros de prompts, escritores y entusiastas de la IA.
             </p>
           </motion.div>
         </div>

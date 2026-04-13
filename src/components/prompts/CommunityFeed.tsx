@@ -59,7 +59,6 @@ export default function CommunityFeed() {
   }, [fetchPrompts]);
 
   useEffect(() => {
-    // Fetch trending (top 3 by copy count)
     fetch("/api/prompts/community?sort=popular")
       .then((res) => res.json())
       .then((data) => setTrending(data.prompts.slice(0, 3)))
@@ -89,10 +88,10 @@ export default function CommunityFeed() {
         <div className="mb-8">
           <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
             <Sparkles className="w-7 h-7 text-amber-500" />
-            Community Feed
+            Feed de la Comunidad
           </h1>
           <p className="text-muted-foreground mt-1">
-            Discover and copy prompts shared by the community
+            Descubre y copia prompts compartidos por la comunidad
           </p>
         </div>
 
@@ -101,7 +100,7 @@ export default function CommunityFeed() {
           <div className="mb-8">
             <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-amber-500" />
-              Trending Now
+              Tendencias Ahora
             </h2>
             <div className="flex gap-2 flex-wrap">
               {trending.map((p) => (
@@ -113,7 +112,7 @@ export default function CommunityFeed() {
                 >
                   {getCategoryEmoji(p.category)} {p.title}
                   <span className="ml-2 text-xs text-muted-foreground">
-                    {p.copyCount} copies
+                    {p.copyCount} copias
                   </span>
                 </Badge>
               ))}
@@ -126,7 +125,7 @@ export default function CommunityFeed() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search prompts by title, content, or author..."
+              placeholder="Buscar prompts por título, contenido o autor..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10"
@@ -138,7 +137,7 @@ export default function CommunityFeed() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="All">All Categories</SelectItem>
+              <SelectItem value="All">Todas las Categorías</SelectItem>
               {CATEGORIES.map((cat) => (
                 <SelectItem key={cat.value} value={cat.value}>
                   {cat.emoji} {cat.label}
@@ -154,11 +153,11 @@ export default function CommunityFeed() {
             <SelectContent>
               <SelectItem value="newest">
                 <Clock className="w-3.5 h-3.5 mr-1.5 inline" />
-                Newest
+                Más Recientes
               </SelectItem>
               <SelectItem value="popular">
                 <TrendingUp className="w-3.5 h-3.5 mr-1.5 inline" />
-                Most Popular
+                Más Populares
               </SelectItem>
             </SelectContent>
           </Select>
@@ -192,7 +191,7 @@ export default function CommunityFeed() {
         {/* Results count */}
         {!loading && (
           <p className="text-xs text-muted-foreground mb-4">
-            {prompts.length} prompt{prompts.length !== 1 ? "s" : ""} found
+            {prompts.length} prompt{prompts.length !== 1 ? "s" : ""} encontrado{prompts.length !== 1 ? "s" : ""}
           </p>
         )}
 
@@ -218,10 +217,10 @@ export default function CommunityFeed() {
         ) : (
           <div className="text-center py-20">
             <FileText className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No prompts found</h3>
+            <h3 className="text-lg font-semibold mb-2">No se encontraron prompts</h3>
             <p className="text-muted-foreground max-w-sm mx-auto">
-              Try adjusting your search or filter to find what you&apos;re
-              looking for.
+              Intenta ajustar tu búsqueda o filtro para encontrar lo que
+              estás buscando.
             </p>
           </div>
         )}

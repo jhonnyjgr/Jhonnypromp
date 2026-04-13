@@ -10,18 +10,18 @@ export async function POST(
     const prompt = incrementCopyCount(id);
     if (!prompt) {
       return NextResponse.json(
-        { error: "Prompt not found" },
+        { error: "Prompt no encontrado" },
         { status: 404 }
       );
     }
 
     return NextResponse.json({
-      message: "Copy count incremented",
+      message: "Contador de copias incrementado",
       copyCount: prompt.copyCount,
     });
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }

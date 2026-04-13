@@ -6,7 +6,7 @@ export async function GET() {
     const user = getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { error: "Not authenticated" },
+        { error: "No autenticado" },
         { status: 401 }
       );
     }
@@ -14,7 +14,7 @@ export async function GET() {
     return NextResponse.json({ user });
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }

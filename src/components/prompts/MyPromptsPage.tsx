@@ -5,7 +5,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useNavigation } from "@/context/NavigationContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -15,11 +14,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Search, Filter, FileText, Loader2 } from "lucide-react";
+import { Plus, Search, Filter, FileText } from "lucide-react";
 import { toast } from "sonner";
 import PromptCard from "./PromptCard";
 import PromptEditor from "./PromptEditor";
-import type { PromptWithAuthor, PromptCategory } from "@/types";
+import type { PromptWithAuthor } from "@/types";
 import { CATEGORIES } from "@/types";
 
 export default function MyPromptsPage() {
@@ -47,7 +46,7 @@ export default function MyPromptsPage() {
   }, [user]);
 
   useEffect(() => {
-    if (editingPromptId) return; // don't fetch when in editor
+    if (editingPromptId) return;
     fetchPrompts();
   }, [fetchPrompts, editingPromptId]);
 
@@ -56,12 +55,12 @@ export default function MyPromptsPage() {
       const res = await fetch(`/api/prompts/${id}`, { method: "DELETE" });
       if (res.ok) {
         setPrompts((prev) => prev.filter((p) => p.id !== id));
-        toast.success("Prompt deleted");
+        toast.success("Prompt eliminado");
       } else {
-        toast.error("Failed to delete prompt");
+        toast.error("Error al eliminar el prompt");
       }
     } catch {
-      toast.error("Network error");
+      toast.error("Error de red");
     }
   };
 
@@ -106,10 +105,10 @@ export default function MyPromptsPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">My Prompts</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">Mis Prompts</h1>
             <p className="text-muted-foreground mt-1">
-              {prompts.length} prompt{prompts.length !== 1 ? "s" : ""} in your
-              collection
+              {prompts.length} prompt{prompts.length !== 1 ? "s" : ""} en tu
+              colección
             </p>
           </div>
           <Button
@@ -117,7 +116,7 @@ export default function MyPromptsPage() {
             className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-md"
           >
             <Plus className="w-4 h-4 mr-2" />
-            New Prompt
+            Nuevo Prompt
           </Button>
         </div>
 
@@ -127,7 +126,7 @@ export default function MyPromptsPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="Search your prompts..."
+                placeholder="Buscar en tus prompts..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-10"
@@ -139,7 +138,7 @@ export default function MyPromptsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="All">All Categories</SelectItem>
+                <SelectItem value="All">Todas las Categorías</SelectItem>
                 {CATEGORIES.map((cat) => (
                   <SelectItem key={cat.value} value={cat.value}>
                     {cat.emoji} {cat.label}
@@ -175,7 +174,7 @@ export default function MyPromptsPage() {
           <div className="text-center py-16">
             <FileText className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
             <p className="text-muted-foreground">
-              No prompts match your search
+              Ningún prompt coincide con tu búsqueda
             </p>
           </div>
         ) : (
@@ -187,17 +186,17 @@ export default function MyPromptsPage() {
             <div className="w-16 h-16 rounded-2xl bg-violet-100 dark:bg-violet-950/50 flex items-center justify-center mx-auto mb-4">
               <FileText className="w-8 h-8 text-violet-500" />
             </div>
-            <h3 className="text-lg font-semibold mb-2">No prompts yet</h3>
+            <h3 className="text-lg font-semibold mb-2">Aún no tienes prompts</h3>
             <p className="text-muted-foreground mb-6 max-w-sm mx-auto">
-              Start building your prompt library. Create your first prompt and
-              organize it by category.
+              Comienza a construir tu biblioteca de prompts. Crea tu primer prompt
+              y organízalo por categoría.
             </p>
             <Button
               onClick={() => navigate("prompt-editor")}
               className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white"
             >
               <Plus className="w-4 h-4 mr-2" />
-              Create Your First Prompt
+              Crear tu Primer Prompt
             </Button>
           </motion.div>
         )}

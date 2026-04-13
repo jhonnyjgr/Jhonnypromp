@@ -19,15 +19,15 @@ export interface Prompt {
 }
 
 export type PromptCategory =
-  | "Creative Writing"
-  | "Programming"
-  | "Business"
-  | "Education"
+  | "Escritura Creativa"
+  | "Programación"
+  | "Negocios"
+  | "Educación"
   | "Gaming"
   | "Marketing"
-  | "AI & ML"
-  | "Content"
-  | "Other";
+  | "IA y ML"
+  | "Contenido"
+  | "Otros";
 
 export interface PromptWithAuthor extends Prompt {
   authorUsername: string;
@@ -47,15 +47,15 @@ export interface AppState {
 }
 
 export const CATEGORIES: { value: PromptCategory; emoji: string; label: string }[] = [
-  { value: "Creative Writing", emoji: "🎨", label: "Creative Writing" },
-  { value: "Programming", emoji: "💻", label: "Programming" },
-  { value: "Business", emoji: "📊", label: "Business" },
-  { value: "Education", emoji: "🎓", label: "Education" },
+  { value: "Escritura Creativa", emoji: "🎨", label: "Escritura Creativa" },
+  { value: "Programación", emoji: "💻", label: "Programación" },
+  { value: "Negocios", emoji: "📊", label: "Negocios" },
+  { value: "Educación", emoji: "🎓", label: "Educación" },
   { value: "Gaming", emoji: "🎮", label: "Gaming" },
   { value: "Marketing", emoji: "📱", label: "Marketing" },
-  { value: "AI & ML", emoji: "🧠", label: "AI & ML" },
-  { value: "Content", emoji: "✍️", label: "Content" },
-  { value: "Other", emoji: "🔧", label: "Other" },
+  { value: "IA y ML", emoji: "🧠", label: "IA y ML" },
+  { value: "Contenido", emoji: "✍️", label: "Contenido" },
+  { value: "Otros", emoji: "🔧", label: "Otros" },
 ];
 
 export function getCategoryEmoji(category: PromptCategory): string {

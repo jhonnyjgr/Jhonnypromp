@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPromptById, updatePrompt, deletePrompt, getCurrentUser, getUserById } from "@/lib/store";
-import { safeUser } from "@/lib/auth";
+import { getPromptById, updatePrompt, deletePrompt, getUserById } from "@/lib/store";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function GET(
   request: NextRequest,
@@ -11,7 +11,7 @@ export async function GET(
     const prompt = getPromptById(id);
     if (!prompt) {
       return NextResponse.json(
-        { error: "Prompt not found" },
+        { error: "Prompt no encontrado" },
         { status: 404 }
       );
     }
@@ -20,12 +20,12 @@ export async function GET(
     return NextResponse.json({
       prompt: {
         ...prompt,
-        authorUsername: author?.username ?? "Unknown",
+        authorUsername: author?.username ?? "Desconocido",
       },
     });
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }
@@ -39,7 +39,7 @@ export async function PUT(
     const user = getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { error: "Authentication required" },
+        { error: "Se requiere autenticación" },
         { status: 401 }
       );
     }
@@ -48,14 +48,14 @@ export async function PUT(
     const existingPrompt = getPromptById(id);
     if (!existingPrompt) {
       return NextResponse.json(
-        { error: "Prompt not found" },
+        { error: "Prompt no encontrado" },
         { status: 404 }
       );
     }
 
     if (existingPrompt.userId !== user.id) {
       return NextResponse.json(
-        { error: "You can only edit your own prompts" },
+        { error: "Solo puedes editar tus propios prompts" },
         { status: 403 }
       );
     }
@@ -65,7 +65,7 @@ export async function PUT(
 
     if (!updated) {
       return NextResponse.json(
-        { error: "Failed to update prompt" },
+        { error: "Error al actualizar el prompt" },
         { status: 500 }
       );
     }
@@ -73,7 +73,7 @@ export async function PUT(
     return NextResponse.json({ prompt: updated });
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }
@@ -87,7 +87,7 @@ export async function DELETE(
     const user = getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { error: "Authentication required" },
+        { error: "Se requiere autenticación" },
         { status: 401 }
       );
     }
@@ -96,14 +96,14 @@ export async function DELETE(
     const existingPrompt = getPromptById(id);
     if (!existingPrompt) {
       return NextResponse.json(
-        { error: "Prompt not found" },
+        { error: "Prompt no encontrado" },
         { status: 404 }
       );
     }
 
     if (existingPrompt.userId !== user.id) {
       return NextResponse.json(
-        { error: "You can only delete your own prompts" },
+        { error: "Solo puedes eliminar tus propios prompts" },
         { status: 403 }
       );
     }
@@ -111,15 +111,15 @@ export async function DELETE(
     const success = deletePrompt(id);
     if (!success) {
       return NextResponse.json(
-        { error: "Failed to delete prompt" },
+        { error: "Error al eliminar el prompt" },
         { status: 500 }
       );
     }
 
-    return NextResponse.json({ message: "Prompt deleted successfully" });
+    return NextResponse.json({ message: "Prompt eliminado exitosamente" });
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }

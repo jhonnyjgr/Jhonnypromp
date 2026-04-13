@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
 
     if (!email || !password) {
       return NextResponse.json(
-        { error: "Email and password are required" },
+        { error: "El correo y la contraseña son obligatorios" },
         { status: 400 }
       );
     }
@@ -17,14 +17,14 @@ export async function POST(request: NextRequest) {
     const user = getUserByEmail(email);
     if (!user) {
       return NextResponse.json(
-        { error: "Invalid email or password" },
+        { error: "Correo o contraseña inválidos" },
         { status: 401 }
       );
     }
 
     if (!verifyPassword(password, user.password)) {
       return NextResponse.json(
-        { error: "Invalid email or password" },
+        { error: "Correo o contraseña inválidos" },
         { status: 401 }
       );
     }
@@ -33,12 +33,12 @@ export async function POST(request: NextRequest) {
     const safe = safeUser(user);
 
     return NextResponse.json({
-      message: "Login successful",
+      message: "Inicio de sesión exitoso",
       user: safe,
     });
   } catch {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Error interno del servidor" },
       { status: 500 }
     );
   }

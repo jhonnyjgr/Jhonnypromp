@@ -58,10 +58,10 @@ export default function PromptCard({
       await fetch(`/api/prompts/${prompt.id}/copy`, { method: "POST" });
       await navigator.clipboard.writeText(prompt.content);
       setCopied(true);
-      toast.success("Prompt copied to clipboard!");
+      toast.success("¡Prompt copiado al portapapeles!");
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Failed to copy prompt");
+      toast.error("Error al copiar el prompt");
     }
   };
 
@@ -111,14 +111,14 @@ export default function PromptCard({
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={() => onEdit?.(prompt.id)}>
                         <Pencil className="w-4 h-4 mr-2" />
-                        Edit
+                        Editar
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         className="text-destructive"
                         onClick={() => setDeleteOpen(true)}
                       >
                         <Trash2 className="w-4 h-4 mr-2" />
-                        Delete
+                        Eliminar
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -137,7 +137,7 @@ export default function PromptCard({
                   onClick={() => setExpanded(!expanded)}
                   className="text-xs text-violet-600 dark:text-violet-400 hover:underline mt-1"
                 >
-                  {expanded ? "Show less" : "Show more"}
+                  {expanded ? "Ver menos" : "Ver más"}
                 </button>
               )}
             </div>
@@ -167,12 +167,12 @@ export default function PromptCard({
                 {copied ? (
                   <>
                     <Check className="w-3 h-3 mr-1" />
-                    Copied!
+                    ¡Copiado!
                   </>
                 ) : (
                   <>
                     <Copy className="w-3 h-3 mr-1" />
-                    Copy
+                    Copiar
                   </>
                 )}
               </Button>
@@ -184,19 +184,19 @@ export default function PromptCard({
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Prompt</AlertDialogTitle>
+            <AlertDialogTitle>Eliminar Prompt</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete &quot;{prompt.title}&quot;? This action
-              cannot be undone.
+              ¿Estás seguro de que deseas eliminar &quot;{prompt.title}&quot;? Esta acción
+              no se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               className="bg-destructive hover:bg-destructive/90 text-white"
             >
-              Delete
+              Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

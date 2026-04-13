@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -20,21 +19,17 @@ import {
   Card,
   CardContent,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
-  Plus,
   Loader2,
   ArrowLeft,
   Globe,
   Lock,
   Save,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { Prompt, PromptCategory } from "@/types";
+import type { PromptCategory } from "@/types";
 import { CATEGORIES } from "@/types";
 
 interface PromptEditorProps {
@@ -46,7 +41,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
   const { navigate } = useNavigation();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [category, setCategory] = useState<PromptCategory>("Creative Writing");
+  const [category, setCategory] = useState<PromptCategory>("Escritura Creativa");
   const [isPublic, setIsPublic] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,7 +61,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
           }
         })
         .catch(() => {
-          toast.error("Failed to load prompt");
+          toast.error("Error al cargar el prompt");
         })
         .finally(() => setLoading(false));
     }
@@ -74,10 +69,10 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
 
   const validate = () => {
     const newErrors: typeof errors = {};
-    if (!title.trim()) newErrors.title = "Title is required";
+    if (!title.trim()) newErrors.title = "El título es obligatorio";
     else if (title.length > 200)
-      newErrors.title = "Title must be under 200 characters";
-    if (!content.trim()) newErrors.content = "Content is required";
+      newErrors.title = "El título debe tener menos de 200 caracteres";
+    if (!content.trim()) newErrors.content = "El contenido es obligatorio";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -103,14 +98,14 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
       });
 
       if (res.ok) {
-        toast.success(promptId ? "Prompt updated!" : "Prompt created!");
+        toast.success(promptId ? "¡Prompt actualizado!" : "¡Prompt creado!");
         navigate("my-prompts");
       } else {
         const data = await res.json();
-        toast.error(data.error ?? "Failed to save prompt");
+        toast.error(data.error ?? "Error al guardar el prompt");
       }
     } catch {
-      toast.error("Network error. Please try again.");
+      toast.error("Error de red. Inténtalo de nuevo.");
     } finally {
       setSaving(false);
     }
@@ -120,7 +115,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
     return (
       <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center">
         <p className="text-muted-foreground">
-          Please log in to manage prompts.
+          Inicia sesión para gestionar tus prompts.
         </p>
       </div>
     );
@@ -153,12 +148,12 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
           </Button>
           <div>
             <h1 className="text-2xl font-bold">
-              {promptId ? "Edit Prompt" : "New Prompt"}
+              {promptId ? "Editar Prompt" : "Nuevo Prompt"}
             </h1>
             <p className="text-sm text-muted-foreground">
               {promptId
-                ? "Update your prompt details"
-                : "Create a new prompt for your collection"}
+                ? "Actualiza los detalles de tu prompt"
+                : "Crea un nuevo prompt para tu colección"}
             </p>
           </div>
         </div>
@@ -169,11 +164,11 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
               {/* Title */}
               <div className="flex flex-col gap-2">
                 <Label htmlFor="title" className="text-sm font-medium">
-                  Title
+                  Título
                 </Label>
                 <Input
                   id="title"
-                  placeholder="Give your prompt a catchy title..."
+                  placeholder="Dale a tu prompt un título llamativo..."
                   value={title}
                   onChange={(e) => {
                     setTitle(e.target.value);
@@ -189,7 +184,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                     <p className="text-xs text-destructive">{errors.title}</p>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      A clear, descriptive title
+                      Un título claro y descriptivo
                     </p>
                   )}
                   <span className="text-xs text-muted-foreground">
@@ -201,11 +196,11 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
               {/* Content */}
               <div className="flex flex-col gap-2">
                 <Label htmlFor="content" className="text-sm font-medium">
-                  Prompt Content
+                  Contenido del Prompt
                 </Label>
                 <Textarea
                   id="content"
-                  placeholder="Write your prompt here... Be as detailed as possible for best AI results."
+                  placeholder="Escribe tu prompt aquí... Sé lo más detallado posible para mejores resultados con la IA."
                   value={content}
                   onChange={(e) => {
                     setContent(e.target.value);
@@ -222,7 +217,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
 
               {/* Category */}
               <div className="flex flex-col gap-2">
-                <Label className="text-sm font-medium">Category</Label>
+                <Label className="text-sm font-medium">Categoría</Label>
                 <Select
                   value={category}
                   onValueChange={(v) => setCategory(v as PromptCategory)}
@@ -251,12 +246,12 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                   )}
                   <div>
                     <p className="text-sm font-medium">
-                      {isPublic ? "Public Prompt" : "Private Prompt"}
+                      {isPublic ? "Prompt Público" : "Prompt Privado"}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {isPublic
-                        ? "This prompt will be visible in the community feed"
-                        : "Only you can see this prompt"}
+                        ? "Este prompt será visible en el feed de la comunidad"
+                        : "Solo tú puedes ver este prompt"}
                     </p>
                   </div>
                 </div>
@@ -279,7 +274,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                 ) : (
                   <Save className="w-4 h-4 mr-2" />
                 )}
-                {promptId ? "Update Prompt" : "Create Prompt"}
+                {promptId ? "Actualizar Prompt" : "Crear Prompt"}
               </Button>
               <Button
                 type="button"
@@ -287,7 +282,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                 onClick={() => navigate("my-prompts")}
                 disabled={saving}
               >
-                Cancel
+                Cancelar
               </Button>
             </CardFooter>
           </Card>

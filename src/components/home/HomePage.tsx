@@ -33,9 +33,9 @@ export default function HomePage() {
     try {
       await fetch(`/api/prompts/${prompt.id}/copy`, { method: "POST" });
       await navigator.clipboard.writeText(prompt.content);
-      toast.success("Prompt copied to clipboard!");
+      toast.success("¡Prompt copiado al portapapeles!");
     } catch {
-      toast.error("Failed to copy prompt");
+      toast.error("Error al copiar el prompt");
     }
   };
 
@@ -44,7 +44,7 @@ export default function HomePage() {
       <HeroSection />
       <FeaturesSection />
 
-      {/* Trending Prompts Section */}
+      {/* Sección de Prompts en Tendencia */}
       <section className="py-16 sm:py-20 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
@@ -57,10 +57,10 @@ export default function HomePage() {
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
                 <Sparkles className="w-6 h-6 text-amber-500" />
-                Trending Prompts
+                Prompts en Tendencia
               </h2>
               <p className="text-muted-foreground mt-1">
-                Most copied prompts from the community
+                Los prompts más copiados de la comunidad
               </p>
             </div>
             <Button
@@ -68,7 +68,7 @@ export default function HomePage() {
               onClick={() => navigate("community")}
               className="border-violet-300 dark:border-violet-700"
             >
-              View All
+              Ver Todos
               <ArrowRight className="w-4 h-4 ml-2" />
             </Button>
           </motion.div>
@@ -103,7 +103,7 @@ export default function HomePage() {
                     </p>
                     <div className="flex items-center justify-between pt-2 border-t border-border/50">
                       <span className="text-xs text-muted-foreground">
-                        by @{prompt.authorUsername}
+                        por @{prompt.authorUsername}
                       </span>
                       <div className="flex items-center gap-3">
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -117,7 +117,7 @@ export default function HomePage() {
                           className="h-7 px-2 text-xs text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300"
                         >
                           <Copy className="w-3 h-3 mr-1" />
-                          Copy
+                          Copiar
                         </Button>
                       </div>
                     </div>
@@ -129,7 +129,7 @@ export default function HomePage() {
 
           {trendingPrompts.length === 0 && (
             <div className="text-center py-12 text-muted-foreground">
-              Loading trending prompts...
+              Cargando prompts en tendencia...
             </div>
           )}
         </div>
@@ -137,7 +137,7 @@ export default function HomePage() {
 
       <StatsSection />
 
-      {/* CTA Section */}
+      {/* Sección CTA */}
       <section className="py-16 sm:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
@@ -148,12 +148,12 @@ export default function HomePage() {
             className="text-center max-w-2xl mx-auto"
           >
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight mb-4">
-              Ready to organize your{" "}
+              ¿Listo para organizar tus{" "}
               <span className="gradient-text">prompts</span>?
             </h2>
             <p className="text-lg text-muted-foreground mb-8">
-              Join Jhonny Prompt 365 today and start building your personal
-              prompt library. It&apos;s free to get started.
+              Únete a Jhonny Prompt 365 hoy y comienza a construir tu biblioteca
+              personal de prompts. Es gratis para empezar.
             </p>
             {user ? (
               <Button
@@ -161,7 +161,7 @@ export default function HomePage() {
                 size="lg"
                 className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
               >
-                Go to My Prompts
+                Ir a Mis Prompts
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             ) : (
@@ -170,7 +170,7 @@ export default function HomePage() {
                 size="lg"
                 className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
               >
-                Create Free Account
+                Crear Cuenta Gratis
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             )}
