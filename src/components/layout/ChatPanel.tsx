@@ -563,7 +563,7 @@ export default function ChatPanel() {
               <div className="relative mt-3">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar usuario..."
+                  placeholder="Filtrar usuarios..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9 text-sm rounded-full"
@@ -581,10 +581,10 @@ export default function ChatPanel() {
                 <div className="text-center py-12 px-4">
                   <MessageSquare className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
                   <p className="text-sm text-muted-foreground">
-                    No hay conversaciones aún
+                    No hay usuarios registrados aún
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Busca un usuario arriba para empezar a chatear
+                    Cuando haya más usuarios, podrás chatear con ellos
                   </p>
                 </div>
               ) : (
@@ -644,13 +644,13 @@ export default function ChatPanel() {
                     </>
                   )}
 
-                  {/* New users to chat with */}
-                  {searchQuery && newUsers.length > 0 && (
+                  {/* All registered users available to chat with */}
+                  {newUsers.length > 0 && (
                     <>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 pt-3 pb-1">
-                        Usuarios
+                        Usuarios disponibles
                       </p>
-                      {newUsers.slice(0, 10).map((user) => (
+                      {newUsers.map((user) => (
                         <button
                           key={user.username}
                           onClick={() => openConversation(user.username)}
@@ -685,9 +685,9 @@ export default function ChatPanel() {
                     </>
                   )}
 
-                  {searchQuery && newUsers.length === 0 && conversations.length === 0 && (
+                  {searchQuery && newUsers.length === 0 && (
                     <p className="text-sm text-muted-foreground text-center py-8">
-                      No se encontraron usuarios
+                      No se encontraron usuarios con "{searchQuery}"
                     </p>
                   )}
                 </div>

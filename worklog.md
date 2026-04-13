@@ -49,3 +49,26 @@ Stage Summary:
 - Foto de perfil: URL-based, stored in user data and localStorage
 - Chat: panel lateral con conversaciones recientes, búsqueda de usuarios, mensajes en tiempo real (polling 3s), badge de no leídos
 - Al cambiar nombre de usuario, se actualizan todos los prompts existentes del usuario
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Mostrar usuarios registrados en el chat sin necesidad de buscarlos manualmente
+
+Work Log:
+- Leí ChatPanel.tsx para entender la implementación actual del chat
+- El problema: la sección "Usuarios" solo aparecía cuando el usuario escribía en el buscador (searchQuery && newUsers.length > 0)
+- Cambié la condición para que la lista de usuarios se muestre siempre (newUsers.length > 0), sin depender de searchQuery
+- Renombré la sección de "Usuarios" a "Usuarios disponibles" para mayor claridad
+- Actualicé el placeholder del buscador de "Buscar usuario..." a "Filtrar usuarios..."
+- Actualicé el mensaje de estado vacío: ahora dice "No hay usuarios registrados aún"
+- Actualicé el mensaje de "no resultados" para mostrar el término de búsqueda
+- Eliminé el límite de 10 usuarios (antes .slice(0, 10)) para mostrar todos los disponibles
+- El mensaje "No se encontraron usuarios" ahora solo aparece cuando hay búsqueda activa sin resultados
+- Verificación: 0 errores ESLint
+
+Stage Summary:
+- Los usuarios registrados ahora son visibles automáticamente en la sección "Usuarios disponibles"
+- El buscador funciona como filtro opcional, no como requisito para ver usuarios
+- Las conversaciones recientes siguen apareciendo primero en la sección "Recientes"
+- Los usuarios con conversación existente no se duplican en la lista de disponibles
