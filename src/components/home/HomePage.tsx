@@ -176,8 +176,8 @@ export default function HomePage() {
                 </>
               ) : (
                 <>
-                  Solo ingresa tu nombre y listo. Sin registros, sin contraseñas.
-                  Comienza a crear prompts al instante.
+                  Crea tu cuenta con usuario y contraseña. Comienza a crear
+                  prompts al instante y compártelos en redes sociales.
                 </>
               )}
             </p>

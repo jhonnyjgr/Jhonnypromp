@@ -9,7 +9,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
@@ -34,7 +38,7 @@ import {
   Share2,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { Prompt, PromptWithAuthor } from "@/types";
+import type { Prompt } from "@/types";
 import { getCategoryEmoji } from "@/types";
 
 interface PromptCardProps {
@@ -54,14 +58,14 @@ function isImageUrl(url: string): boolean {
 
 /** Split text into text segments and URL segments */
 function splitTextWithUrls(text: string): string[] {
-  const regex = /(https?:\/\/[^\s<>""{}|\\^`\[\]]+)/g;
+  const regex = /(https?:\/\/[^\s<>"{}|\\^`\[\]]+)/g;
   const parts = text.split(regex);
   return parts;
 }
 
 /** Check if text contains image URLs */
 function textContainsImages(text: string): boolean {
-  const regex = /(https?:\/\/[^\s<>""{}|\\^`\[\]]+)/g;
+  const regex = /(https?:\/\/[^\s<>"{}|\\^`\[\]]+)/g;
   const matches = text.match(regex);
   if (!matches) return false;
   return matches.some((url) => /\.(jpg|jpeg|png|gif|webp|svg|bmp|avif)(\?.*)?$/i.test(url));
@@ -163,6 +167,34 @@ export default function PromptCard({
     setTimeout(() => setSharing(false), 1500);
   };
 
+  const shareText = `✨ ${prompt.title}\n\n${prompt.content.slice(0, 300)}${prompt.content.length > 300 ? "..." : ""}\n\n— Compartido desde Jhonny Prompt 365`;
+
+  const shareOnWhatsApp = () => {
+    const url = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const shareOnFacebook = () => {
+    const url = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(typeof window !== "undefined" ? window.location.origin : "")}&quote=${encodeURIComponent(shareText)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const shareOnTwitter = () => {
+    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const shareOnTelegram = () => {
+    const url = `https://t.me/share/url?url=${encodeURIComponent(typeof window !== "undefined" ? window.location.origin : "")}&text=${encodeURIComponent(shareText)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const copyShareLink = () => {
+    const link = `${typeof window !== "undefined" ? window.location.origin : ""}`;
+    navigator.clipboard.writeText(link);
+    toast.success("¡Enlace copiado al portapapeles!");
+  };
+
   const isLongContent = prompt.content.length > 200;
   const hasImage = !!(prompt.imageUrl && prompt.imageUrl.trim());
   const contentHasImages = textContainsImages(prompt.content);
@@ -239,6 +271,31 @@ export default function PromptCard({
                         Compartir a la Comunidad
                       </DropdownMenuItem>
                     )}
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger className="text-emerald-600 dark:text-emerald-400">
+                        <Share2 className="w-4 h-4 mr-2" />
+                        Compartir en Redes
+                      </DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent>
+                        <DropdownMenuItem onClick={shareOnWhatsApp}>
+                          📱 WhatsApp
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={shareOnFacebook}>
+                          📘 Facebook
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={shareOnTwitter}>
+                          🐦 Twitter / X
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={shareOnTelegram}>
+                          ✈️ Telegram
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={copyShareLink}>
+                          📋 Copiar enlace
+                        </DropdownMenuItem>
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="text-destructive"
                       onClick={() => setDeleteOpen(true)}
@@ -312,6 +369,40 @@ export default function PromptCard({
                     <Globe className="w-3 h-3 mr-1" />
                     {sharing ? "Actualizando..." : "Público"}
                   </Button>
+                )}
+
+                {/* Social share button for public prompts (all users) */}
+                {prompt.isPublic && !isOwner && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 px-2.5 text-xs text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-all"
+                      >
+                        <Share2 className="w-3 h-3 mr-1" />
+                        Compartir
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={shareOnWhatsApp}>
+                        📱 WhatsApp
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={shareOnFacebook}>
+                        📘 Facebook
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={shareOnTwitter}>
+                        🐦 Twitter / X
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={shareOnTelegram}>
+                        ✈️ Telegram
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={copyShareLink}>
+                        📋 Copiar enlace
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
 
                 <Button

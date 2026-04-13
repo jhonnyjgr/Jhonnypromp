@@ -16,22 +16,44 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Search, Filter, FileText, User, Loader2 } from "lucide-react";
+import {
+  Plus,
+  Search,
+  Filter,
+  FileText,
+  User,
+  Loader2,
+  Lock,
+  Eye,
+  EyeOff,
+  UserPlus,
+  LogIn,
+  AlertCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import PromptCard from "./PromptCard";
 import PromptEditor from "./PromptEditor";
 import type { PromptWithAuthor } from "@/types";
 import { CATEGORIES } from "@/types";
 
+type AuthMode = "login" | "register";
+
 export default function MyPromptsPage() {
-  const { profileName, setProfileName } = useProfile();
+  const { profileName, isLoggedIn, login, register, clearProfile } = useProfile();
   const { currentPage, editingPromptId } = useNavigation();
   const [prompts, setPrompts] = useState<PromptWithAuthor[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
-  const [setupName, setSetupName] = useState("");
-  const [setupLoading, setSetupLoading] = useState(false);
+
+  // Auth state
+  const [authMode, setAuthMode] = useState<AuthMode>("register");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
 
   const fetchPrompts = useCallback(async () => {
     if (!profileName) return;
@@ -54,15 +76,62 @@ export default function MyPromptsPage() {
     fetchPrompts();
   }, [fetchPrompts, editingPromptId]);
 
-  const handleSetupProfile = (e: React.FormEvent) => {
+  const validateFields = () => {
+    const errors: typeof fieldErrors = {};
+    if (!username.trim()) {
+      errors.username = "El nombre de usuario es obligatorio";
+    } else if (username.trim().length < 3) {
+      errors.username = "Mínimo 3 caracteres";
+    } else if (username.trim().length > 30) {
+      errors.username = "Máximo 30 caracteres";
+    } else if (!/^[a-zA-Z0-9_]+$/.test(username.trim())) {
+      errors.username = "Solo letras, números y guiones bajos (_)";
+    }
+
+    if (!password) {
+      errors.password = "La contraseña es obligatoria";
+    } else if (password.length < 4) {
+      errors.password = "Mínimo 4 caracteres";
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!setupName.trim()) return;
-    setSetupLoading(true);
-    setTimeout(() => {
-      setProfileName(setupName.trim());
-      setSetupLoading(false);
-      toast.success(`¡Hola, ${setupName.trim()}! Ya puedes crear tus prompts.`);
-    }, 400);
+    setAuthError("");
+
+    if (!validateFields()) return;
+
+    setAuthLoading(true);
+    try {
+      const result =
+        authMode === "register"
+          ? await register(username, password)
+          : await login(username, password);
+
+      if (result.success) {
+        toast.success(
+          authMode === "register"
+            ? `¡Bienvenido, ${username.trim()}! Tu cuenta fue creada.`
+            : `¡Hola de nuevo, ${username.trim()}!`
+        );
+      } else {
+        setAuthError(result.error ?? "Error desconocido");
+      }
+    } catch {
+      setAuthError("Error de conexión. Inténtalo de nuevo.");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const switchMode = () => {
+    setAuthError("");
+    setFieldErrors({});
+    setPassword("");
+    setAuthMode((m) => (m === "register" ? "login" : "register"));
   };
 
   const handleDelete = async (id: string) => {
@@ -146,49 +215,134 @@ export default function MyPromptsPage() {
           className="w-full max-w-md"
         >
           <div className="text-center mb-8">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-600 to-amber-500 flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <User className="w-7 h-7 text-white" />
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-600 to-amber-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-violet-500/20">
+              {authMode === "register" ? (
+                <UserPlus className="w-8 h-8 text-white" />
+              ) : (
+                <LogIn className="w-8 h-8 text-white" />
+              )}
             </div>
-            <h1 className="text-2xl font-bold">¿Cómo te llamas?</h1>
+            <h1 className="text-2xl font-bold">
+              {authMode === "register" ? "Crear Cuenta" : "Iniciar Sesión"}
+            </h1>
             <p className="text-muted-foreground mt-1">
-              Ingresa tu nombre para que se identifique el autor de tus prompts
+              {authMode === "register"
+                ? "Crea tu cuenta para comenzar a gestionar tus prompts"
+                : "Ingresa tus credenciales para acceder a tu cuenta"}
             </p>
           </div>
 
-          <form onSubmit={handleSetupProfile} className="space-y-4">
+          <form onSubmit={handleAuth} className="space-y-4">
             <div className="rounded-xl border border-border/50 bg-card p-6 shadow-lg space-y-4">
+              {/* Username */}
               <div className="flex flex-col gap-2">
-                <Label htmlFor="profileName">Tu nombre de perfil</Label>
+                <Label htmlFor="auth-username">Nombre de usuario</Label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    id="profileName"
+                    id="auth-username"
                     type="text"
-                    placeholder="Ej: Jhonny"
-                    value={setupName}
-                    onChange={(e) => setSetupName(e.target.value)}
-                    className="pl-10 text-base"
-                    disabled={setupLoading}
+                    placeholder="Ej: jhonny_pro"
+                    value={username}
+                    onChange={(e) => {
+                      setUsername(e.target.value);
+                      if (fieldErrors.username) setFieldErrors((p) => ({ ...p, username: undefined }));
+                      if (authError) setAuthError("");
+                    }}
+                    className={`pl-10 text-base ${fieldErrors.username ? "border-destructive" : ""}`}
+                    disabled={authLoading}
                     autoFocus
                   />
                 </div>
+                {fieldErrors.username && (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    {fieldErrors.username}
+                  </p>
+                )}
               </div>
+
+              {/* Password */}
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="auth-password">Contraseña</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    id="auth-password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Tu contraseña"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                      if (authError) setAuthError("");
+                    }}
+                    className={`pl-10 pr-10 text-base ${fieldErrors.password ? "border-destructive" : ""}`}
+                    disabled={authLoading}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    tabIndex={-1}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                {fieldErrors.password && (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    {fieldErrors.password}
+                  </p>
+                )}
+              </div>
+
+              {/* Server error */}
+              {authError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm text-destructive flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{authError}</span>
+                </motion.div>
+              )}
+
               <Button
                 type="submit"
-                disabled={!setupName.trim() || setupLoading}
+                disabled={!username.trim() || !password || authLoading}
                 className="w-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-md"
               >
-                {setupLoading ? (
+                {authLoading ? (
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : authMode === "register" ? (
+                  <UserPlus className="w-4 h-4 mr-2" />
                 ) : (
-                  <User className="w-4 h-4 mr-2" />
+                  <LogIn className="w-4 h-4 mr-2" />
                 )}
-                Comenzar
+                {authMode === "register" ? "Crear Cuenta" : "Iniciar Sesión"}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground text-center">
-              No necesitas registrarte ni contraseña. Solo un nombre para firmar tus prompts.
-            </p>
+
+            <div className="text-center space-y-2">
+              <button
+                type="button"
+                onClick={switchMode}
+                className="text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium"
+              >
+                {authMode === "register"
+                  ? "¿Ya tienes una cuenta? Inicia sesión"
+                  : "¿No tienes cuenta? Regístrate aquí"}
+              </button>
+              <p className="text-xs text-muted-foreground">
+                Tu nombre de usuario identifica tus prompts en la comunidad
+              </p>
+            </div>
           </form>
         </motion.div>
       </div>

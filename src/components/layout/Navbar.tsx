@@ -25,6 +25,7 @@ import {
   User,
   PenLine,
   Zap,
+  LogOut,
 } from "lucide-react";
 
 export default function Navbar() {
@@ -150,8 +151,8 @@ export default function Navbar() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleClearProfile}>
-                    <User className="w-4 h-4 mr-2" />
-                    Cambiar perfil
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Cerrar Sesión
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

@@ -74,9 +74,10 @@ export default function HeroSection() {
               className="flex flex-wrap gap-2"
             >
               {[
-                { label: "Sin registros", icon: "✨" },
+                { label: "Registro rápido", icon: "⚡" },
                 { label: "Comparte con la comunidad", icon: "🌍" },
                 { label: "Links e imágenes", icon: "🔗" },
+                { label: "Comparte en redes sociales", icon: "📱" },
               ].map((pill) => (
                 <span
                   key={pill.label}
