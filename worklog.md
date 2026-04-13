@@ -81,3 +81,36 @@ Built a complete "Jhonny Prompt 365" - a prompt management and community web app
 
 ## Lint
 - ESLint passes with zero errors
+
+---
+
+## Bug Fix Session: 2026-04-13
+
+### Bugs Found & Fixed
+
+**Bug 1 (CRITICAL): `getPromptsWithAuthor` function missing from `store.ts`**
+- File: `src/app/api/prompts/route.ts` line 4 imported `getPromptsWithAuthor` which did not exist
+- Only `getPublicPromptsWithAuthor` existed in `src/lib/store.ts`
+- When the GET `/api/prompts` endpoint was called without an `author` param, the server would crash
+- Fix: Added `getPromptsWithAuthor()` function to `src/lib/store.ts` that returns all prompts with `authorUsername` field
+
+**Bug 2 (CRITICAL): `mounted` property missing from `ProfileContext`**
+- File: `src/app/page.tsx` line 22 destructured `{ mounted }` from `useProfile()`
+- `ProfileContext` did not expose a `mounted` property in its type or provider value
+- This caused `mounted` to be `undefined`, making `!mounted` always `true`
+- Result: The app showed a loading spinner forever and never rendered any content
+- Fix: Added `mounted` state (starts `false`, set to `true` after mount via `useEffect`) to `ProfileContext` type and provider value
+
+**Bug 3: "Nuevo Prompt" button didn't show the editor**
+- When clicking "Nuevo Prompt", `navigate("prompt-editor")` was called with no `editingPromptId`
+- `MyPromptsPage` only checked `if (editingPromptId)` to show the editor, missing the new prompt creation case
+- Result: Users could never create new prompts, only edit existing ones
+- Fix: Changed condition to `if (editingPromptId || currentPage === "prompt-editor")` and reordered checks so profile setup screen appears before editor when user has no profile name
+
+### Files Modified
+- `src/lib/store.ts` — Added `getPromptsWithAuthor()` function
+- `src/context/ProfileContext.tsx` — Added `mounted` state and exposed it in context
+- `src/components/prompts/MyPromptsPage.tsx` — Fixed editor routing logic and profile check ordering
+
+### Verification
+- ESLint passes with 0 errors after all fixes

@@ -43,6 +43,14 @@ export function getPublicPrompts(): Prompt[] {
   return prompts.filter((p) => p.isPublic);
 }
 
+export function getPromptsWithAuthor(): PromptWithAuthor[] {
+  const prompts = getPrompts();
+  return prompts.map((p) => ({
+    ...p,
+    authorUsername: p.authorName,
+  }));
+}
+
 export function getPublicPromptsWithAuthor(): PromptWithAuthor[] {
   const prompts = getPublicPrompts();
   return prompts.map((p) => ({

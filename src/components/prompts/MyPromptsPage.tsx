@@ -25,7 +25,7 @@ import { CATEGORIES } from "@/types";
 
 export default function MyPromptsPage() {
   const { profileName, setProfileName } = useProfile();
-  const { editingPromptId } = useNavigation();
+  const { currentPage, editingPromptId } = useNavigation();
   const [prompts, setPrompts] = useState<PromptWithAuthor[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -95,13 +95,8 @@ export default function MyPromptsPage() {
     return matchSearch && matchCategory;
   });
 
-  // If in editor mode
-  if (editingPromptId) {
-    return <PromptEditor promptId={editingPromptId} />;
-  }
-
-  // Profile setup screen
-  if (!profileName) {
+  // Profile setup screen (must come before editor check)
+  if (!profileName && currentPage !== "community") {
     return (
       <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 py-12">
         <motion.div
@@ -158,6 +153,11 @@ export default function MyPromptsPage() {
         </motion.div>
       </div>
     );
+  }
+
+  // If in editor mode (editing existing or creating new)
+  if (editingPromptId || currentPage === "prompt-editor") {
+    return <PromptEditor promptId={editingPromptId} />;
   }
 
   // Loading

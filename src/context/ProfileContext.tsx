@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useCallback, useSyncExternalStore 
 
 interface ProfileContextType {
   profileName: string | null;
+  mounted: boolean;
   setProfileName: (name: string) => void;
   clearProfile: () => void;
 }
@@ -23,9 +24,14 @@ function subscribeToStorage(callback: () => void) {
 }
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
+  const [mounted, setMounted] = useState(false);
   const profileName = useSyncExternalStore(subscribeToStorage, getProfileFromStorage, () => null);
 
   const [, forceUpdate] = useState(0);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const setProfileName = useCallback((name: string) => {
     localStorage.setItem(STORAGE_KEY, name);
@@ -42,7 +48,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <ProfileContext.Provider value={{ profileName, setProfileName, clearProfile }}>
+    <ProfileContext.Provider value={{ profileName, mounted, setProfileName, clearProfile }}>
       {children}
     </ProfileContext.Provider>
   );
