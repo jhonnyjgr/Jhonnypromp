@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, useSyncExternalStore } from "react";
+import React, { createContext, useContext, useState, useCallback, useSyncExternalStore } from "react";
 
 interface ProfileContextType {
   profileName: string | null;
@@ -24,14 +24,14 @@ function subscribeToStorage(callback: () => void) {
 }
 
 export function ProfileProvider({ children }: { children: React.ReactNode }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
   const profileName = useSyncExternalStore(subscribeToStorage, getProfileFromStorage, () => null);
 
   const [, forceUpdate] = useState(0);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const setProfileName = useCallback((name: string) => {
     localStorage.setItem(STORAGE_KEY, name);
