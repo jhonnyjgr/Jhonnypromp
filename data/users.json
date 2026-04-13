@@ -1,0 +1,25 @@
+{
+  "users": [
+    {
+      "id": "user-001",
+      "username": "Jhonny",
+      "email": "jhonny@prompt365.com",
+      "password": "hashed_demo_001",
+      "createdAt": "2025-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "user-002",
+      "username": "CreativeAI",
+      "email": "creative@prompt365.com",
+      "password": "hashed_demo_002",
+      "createdAt": "2025-01-15T00:00:00.000Z"
+    },
+    {
+      "id": "user-003",
+      "username": "CodeNinja",
+      "email": "coder@prompt365.com",
+      "password": "hashed_demo_003",
+      "createdAt": "2025-02-01T00:00:00.000Z"
+    }
+  ]
+}

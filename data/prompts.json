@@ -1,0 +1,81 @@
+{
+  "prompts": [
+    {
+      "id": "prompt-001",
+      "userId": "user-001",
+      "title": "Dystopian World Builder",
+      "content": "Create a detailed world-building prompt for a dystopian novel set in 2150. The world has been divided into three mega-cities controlled by AI overlords. Each citizen is assigned a 'Purpose Score' at birth that determines their entire life trajectory. Write a scene describing a protagonist who discovers a glitch in the scoring system that could change everything. Include vivid sensory details, internal monologue, and a cliffhanger ending.",
+      "category": "Creative Writing",
+      "isPublic": true,
+      "copyCount": 47,
+      "createdAt": "2025-01-05T10:00:00.000Z",
+      "updatedAt": "2025-01-05T10:00:00.000Z"
+    },
+    {
+      "id": "prompt-002",
+      "userId": "user-002",
+      "title": "Expert Code Review Assistant",
+      "content": "Act as a senior software engineer with 15 years of experience. Review the following code and provide:\n1. Security vulnerabilities\n2. Performance bottlenecks\n3. Code quality improvements\n4. Best practice violations\n5. Suggested refactoring\n\nFor each issue found, explain WHY it's a problem and provide a corrected code snippet. Rate the overall code quality on a scale of 1-10 and summarize the top 3 priorities for improvement.",
+      "category": "Programming",
+      "isPublic": true,
+      "copyCount": 128,
+      "createdAt": "2025-01-10T08:30:00.000Z",
+      "updatedAt": "2025-01-12T14:00:00.000Z"
+    },
+    {
+      "id": "prompt-003",
+      "userId": "user-003",
+      "title": "Social Media Strategy Generator",
+      "content": "Create a comprehensive 30-day social media content strategy for a [BRAND_TYPE] business. Include:\n- Content pillars and themes for each day of the week\n- 5 viral-worthy post ideas with full captions\n- Optimal posting times for each platform (Instagram, TikTok, LinkedIn, X)\n- Hashtag strategy (20 high-performing hashtags per platform)\n- Engagement tactics to boost algorithm visibility\n- KPIs and metrics to track weekly\n- A content calendar template",
+      "category": "Marketing",
+      "isPublic": true,
+      "copyCount": 89,
+      "createdAt": "2025-01-20T15:00:00.000Z",
+      "updatedAt": "2025-01-20T15:00:00.000Z"
+    },
+    {
+      "id": "prompt-004",
+      "userId": "user-002",
+      "title": "Chatbot Personality Designer",
+      "content": "Design a unique personality for an AI chatbot that serves as a [PURPOSE]. Create:\n\n1. **Core Personality**: 5 key personality traits with descriptions\n2. **Communication Style**: Tone, vocabulary level, humor style\n3. **Backstory**: A fictional background that gives the AI character depth\n4. **Response Patterns**: How it greets, handles difficult questions, apologizes, celebrates\n5. **Boundary Setting**: What topics it handles and how it deflects inappropriate requests\n6. **Catchphrases**: 3-5 signature phrases the AI uses naturally\n\nMake the personality feel authentic, warm, and memorable — not robotic.",
+      "category": "AI & ML",
+      "isPublic": true,
+      "copyCount": 203,
+      "createdAt": "2025-02-01T09:00:00.000Z",
+      "updatedAt": "2025-02-05T11:00:00.000Z"
+    },
+    {
+      "id": "prompt-005",
+      "userId": "user-003",
+      "title": "Strategic SWOT Analysis Framework",
+      "content": "Conduct a thorough SWOT analysis for [COMPANY/PRODUCT]. For each quadrant, provide:\n\n**Strengths (Internal)**\n- 5 key competitive advantages\n- Unique value propositions\n- Resource capabilities\n\n**Weaknesses (Internal)**\n- 5 areas needing improvement\n- Resource gaps\n- Market vulnerabilities\n\n**Opportunities (External)**\n- 5 market trends to capitalize on\n- Partnership possibilities\n- Technology shifts to leverage\n\n**Threats (External)**\n- 5 competitive risks\n- Market disruptions\n- Regulatory challenges\n\nConclude with a strategic action plan prioritizing the top 3 moves.",
+      "category": "Business",
+      "isPublic": true,
+      "copyCount": 67,
+      "createdAt": "2025-02-10T13:00:00.000Z",
+      "updatedAt": "2025-02-10T13:00:00.000Z"
+    },
+    {
+      "id": "prompt-006",
+      "userId": "user-001",
+      "title": "My Private Prompt - Blog Post Ideas",
+      "content": "Generate 10 unique blog post ideas for a tech startup blog targeting CTOs and engineering managers. Each idea should include a working title, target keyword, brief outline, and estimated word count.",
+      "category": "Content",
+      "isPublic": false,
+      "copyCount": 5,
+      "createdAt": "2025-02-15T16:00:00.000Z",
+      "updatedAt": "2025-02-15T16:00:00.000Z"
+    },
+    {
+      "id": "prompt-007",
+      "userId": "user-001",
+      "title": "My Private Prompt - Learning Plan",
+      "content": "Create a structured 90-day learning plan for mastering system design interviews. Include weekly milestones, recommended resources, practice problems, and mock interview strategies.",
+      "category": "Education",
+      "isPublic": false,
+      "copyCount": 3,
+      "createdAt": "2025-03-01T10:00:00.000Z",
+      "updatedAt": "2025-03-01T10:00:00.000Z"
+    }
+  ]
+}
