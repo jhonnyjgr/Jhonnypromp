@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateUser } from "@/lib/users-store";
+import { authenticateUser, getUserByUsername } from "@/lib/users-store";
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,9 +22,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Fetch user data to return photo and VIP status
+    const user = getUserByUsername(result.username!);
+    const profilePhotoUrl = user?.profilePhotoUrl ?? "";
+    const isVip = user?.isVip ?? false;
+
     return NextResponse.json({
       message: "Inicio de sesión exitoso",
       username: result.username,
+      profilePhotoUrl,
+      isVip,
     });
   } catch {
     return NextResponse.json(

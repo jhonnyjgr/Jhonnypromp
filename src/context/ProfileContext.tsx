@@ -88,17 +88,16 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (res.ok) {
         persistLogin(data.username);
-        // Check VIP status from server
-        try {
-          const userRes = await fetch("/api/auth/users");
-          if (userRes.ok) {
-            const userData = await userRes.json();
-            const foundUser = userData.users.find((u: { username: string; isVip?: boolean }) => u.username === data.username);
-            if (foundUser?.isVip) {
-              localStorage.setItem(VIP_KEY, "true");
-            }
-          }
-        } catch { /* ignore */ }
+        // Restore photo URL from server
+        if (data.profilePhotoUrl) {
+          localStorage.setItem(PHOTO_KEY, data.profilePhotoUrl);
+        }
+        // Restore VIP status from server
+        if (data.isVip) {
+          localStorage.setItem(VIP_KEY, "true");
+        } else {
+          localStorage.removeItem(VIP_KEY);
+        }
         triggerUpdate();
         return { success: true };
       }
