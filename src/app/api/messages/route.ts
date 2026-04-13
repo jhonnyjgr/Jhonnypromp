@@ -6,6 +6,7 @@ import {
   markMessagesAsRead,
   deleteMessage,
   editMessage,
+  deleteConversation,
 } from "@/lib/messages-store";
 
 export async function GET(request: NextRequest) {
@@ -32,6 +33,17 @@ export async function GET(request: NextRequest) {
       // Mark messages from partner as read
       markMessagesAsRead(partner, username);
       return NextResponse.json({ messages });
+    }
+
+    if (action === "deleteConversation" && partner) {
+      const success = deleteConversation(username, partner);
+      if (!success) {
+        return NextResponse.json(
+          { error: "No se pudo eliminar la conversación" },
+          { status: 400 }
+        );
+      }
+      return NextResponse.json({ success: true });
     }
 
     return NextResponse.json(

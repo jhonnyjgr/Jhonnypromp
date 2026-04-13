@@ -207,6 +207,34 @@ export function editMessage(
   return edited;
 }
 
+export function deleteConversation(
+  user1: string,
+  user2: string
+): boolean {
+  try {
+    const data = readMessagesData();
+    const u1 = user1.toLowerCase();
+    const u2 = user2.toLowerCase();
+
+    const originalLength = data.messages.length;
+    data.messages = data.messages.filter(
+      (m) =>
+        !(
+          (m.fromUser === u1 && m.toUser === u2) ||
+          (m.fromUser === u2 && m.toUser === u1)
+        )
+    );
+
+    if (data.messages.length < originalLength) {
+      writeMessagesData(data);
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function markMessagesAsRead(
   fromUser: string,
   toUser: string
