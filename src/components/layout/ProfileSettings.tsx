@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import { useProfile } from "@/context/ProfileContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,8 +24,22 @@ import {
   Check,
   AlertCircle,
   Trash2,
+  Crown,
+  Shield,
+  ImagePlus,
+  KeyRound,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
+
+interface VipUser {
+  username: string;
+  plainPassword: string;
+  displayName: string;
+  profilePhotoUrl: string;
+  isVip: boolean;
+  createdAt: string;
+}
 
 export default function ProfileSettings({
   open,
@@ -34,7 +48,7 @@ export default function ProfileSettings({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { profileName, profilePhotoUrl, updateProfile, clearProfile } = useProfile();
+  const { profileName, profilePhotoUrl, updateProfile, clearProfile, isVip, setVip } = useProfile();
 
   // Username state
   const [newUsername, setNewUsername] = useState("");
@@ -61,6 +75,22 @@ export default function ProfileSettings({
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [showDeletePwd, setShowDeletePwd] = useState(false);
+
+  // VIP Zone state
+  const [showVipDialog, setShowVipDialog] = useState(false);
+  const [vipPassword, setVipPassword] = useState("");
+  const [vipLoading, setVipLoading] = useState(false);
+  const [vipError, setVipError] = useState("");
+  const [showVipPwd, setShowVipPwd] = useState(false);
+  const [vipUsers, setVipUsers] = useState<VipUser[]>([]);
+  const [vipUsersLoading, setVipUsersLoading] = useState(false);
+  const [vipLoggedIn, setVipLoggedIn] = useState(false);
+  const [editingPhoto, setEditingPhoto] = useState<string | null>(null);
+  const [editingPhotoUrl, setEditingPhotoUrl] = useState("");
+  const [editingPassword, setEditingPassword] = useState<string | null>(null);
+  const [editingNewPassword, setEditingNewPassword] = useState("");
+  const [adminActionLoading, setAdminActionLoading] = useState(false);
+  const [deleteUserConfirm, setDeleteUserConfirm] = useState<string | null>(null);
 
   const handleUsernameChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,7 +119,7 @@ export default function ProfileSettings({
     setPasswordError("");
 
     if (newPassword !== confirmPassword) {
-      setPasswordError("Las contraseñas no coinciden");
+      setPasswordError("Las contrasenas no coinciden");
       return;
     }
 
@@ -101,7 +131,7 @@ export default function ProfileSettings({
     });
 
     if (result.success) {
-      toast.success("Contraseña actualizada correctamente");
+      toast.success("Contrasena actualizada correctamente");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
@@ -137,7 +167,7 @@ export default function ProfileSettings({
     setDeleteError("");
 
     if (!deletePassword) {
-      setDeleteError("Debes ingresar tu contraseña para eliminar la cuenta");
+      setDeleteError("Debes ingresar tu contrasena para eliminar la cuenta");
       return;
     }
 
@@ -160,9 +190,139 @@ export default function ProfileSettings({
         setDeleteError(data.error ?? "Error al eliminar la cuenta");
       }
     } catch {
-      setDeleteError("Error de red. Inténtalo de nuevo.");
+      setDeleteError("Error de red. Intenta de nuevo.");
     }
     setDeleteLoading(false);
+  };
+
+  const handleVipLogin = async () => {
+    setVipError("");
+    if (!vipPassword) {
+      setVipError("Ingresa la contrasena VIP");
+      return;
+    }
+    setVipLoading(true);
+    try {
+      const res = await fetch("/api/auth/vip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: vipPassword, username: profileName }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setVipLoggedIn(true);
+        setVipPassword("");
+        setVip(profileName ? true : false);
+        await loadVipUsers();
+        toast.success("Acceso VIP concedido. Emblema VIP activado.");
+      } else {
+        setVipError(data.error ?? "Contrasena incorrecta");
+      }
+    } catch {
+      setVipError("Error de red");
+    }
+    setVipLoading(false);
+  };
+
+  const loadVipUsers = async () => {
+    setVipUsersLoading(true);
+    try {
+      const res = await fetch("/api/auth/vip");
+      if (res.ok) {
+        const data = await res.json();
+        setVipUsers(data.users);
+      }
+    } catch { /* ignore */ }
+    setVipUsersLoading(false);
+  };
+
+  const handleVipOpen = () => {
+    setShowVipDialog(true);
+    setVipLoggedIn(false);
+    setVipPassword("");
+    setVipError("");
+    setEditingPhoto(null);
+    setEditingPassword(null);
+    setDeleteUserConfirm(null);
+  };
+
+  const handleVipClose = () => {
+    setShowVipDialog(false);
+    setVipLoggedIn(false);
+    setVipPassword("");
+    setVipUsers([]);
+  };
+
+  const handleAdminDeleteUser = async (username: string) => {
+    setAdminActionLoading(true);
+    try {
+      const res = await fetch(`/api/auth/vip/users/${encodeURIComponent(username)}`, { method: "DELETE" });
+      if (res.ok) {
+        toast.success(`Usuario "${username}" eliminado`);
+        setDeleteUserConfirm(null);
+        await loadVipUsers();
+      } else {
+        const data = await res.json();
+        toast.error(data.error ?? "Error al eliminar");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+    setAdminActionLoading(false);
+  };
+
+  const handleAdminSetPhoto = async (username: string) => {
+    if (!editingPhotoUrl.trim()) {
+      setEditingPhoto(null);
+      return;
+    }
+    setAdminActionLoading(true);
+    try {
+      const res = await fetch(`/api/auth/vip/users/${encodeURIComponent(username)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setPhoto", photoUrl: editingPhotoUrl }),
+      });
+      if (res.ok) {
+        toast.success(`Foto actualizada para "${username}"`);
+        setEditingPhoto(null);
+        setEditingPhotoUrl("");
+        await loadVipUsers();
+      } else {
+        const data = await res.json();
+        toast.error(data.error ?? "Error al actualizar foto");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+    setAdminActionLoading(false);
+  };
+
+  const handleAdminSetPassword = async (username: string) => {
+    if (!editingNewPassword || editingNewPassword.length < 4) {
+      toast.error("La contrasena debe tener al menos 4 caracteres");
+      return;
+    }
+    setAdminActionLoading(true);
+    try {
+      const res = await fetch(`/api/auth/vip/users/${encodeURIComponent(username)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setPassword", newPassword: editingNewPassword }),
+      });
+      if (res.ok) {
+        toast.success(`Contrasena actualizada para "${username}"`);
+        setEditingPassword(null);
+        setEditingNewPassword("");
+        await loadVipUsers();
+      } else {
+        const data = await res.json();
+        toast.error(data.error ?? "Error al cambiar contrasena");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+    setAdminActionLoading(false);
   };
 
   return (
@@ -172,10 +332,10 @@ export default function ProfileSettings({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <User className="w-5 h-5 text-violet-500" />
-              Configuración del Perfil
+              Configuracion del Perfil
             </DialogTitle>
             <DialogDescription>
-              Administra tu cuenta, cambia tu nombre de usuario, contraseña o foto de perfil.
+              Administra tu cuenta, cambia tu nombre de usuario, contrasena o foto de perfil.
             </DialogDescription>
           </DialogHeader>
 
@@ -289,13 +449,13 @@ export default function ProfileSettings({
             <form onSubmit={handlePasswordChange} className="flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <Lock className="w-4 h-4 text-violet-500" />
-                <Label className="text-sm font-semibold">Cambiar Contraseña</Label>
+                <Label className="text-sm font-semibold">Cambiar Contrasena</Label>
               </div>
               <div className="flex flex-col gap-2">
                 <div className="relative">
                   <Input
                     type={showCurrent ? "text" : "password"}
-                    placeholder="Contraseña actual"
+                    placeholder="Contrasena actual"
                     value={currentPassword}
                     onChange={(e) => {
                       setCurrentPassword(e.target.value);
@@ -316,7 +476,7 @@ export default function ProfileSettings({
                 <div className="relative">
                   <Input
                     type={showNew ? "text" : "password"}
-                    placeholder="Nueva contraseña"
+                    placeholder="Nueva contrasena"
                     value={newPassword}
                     onChange={(e) => {
                       setNewPassword(e.target.value);
@@ -336,7 +496,7 @@ export default function ProfileSettings({
                 </div>
                 <Input
                   type="password"
-                  placeholder="Confirmar nueva contraseña"
+                  placeholder="Confirmar nueva contrasena"
                   value={confirmPassword}
                   onChange={(e) => {
                     setConfirmPassword(e.target.value);
@@ -362,10 +522,38 @@ export default function ProfileSettings({
                   ) : (
                     <Check className="w-3 h-3 mr-1" />
                   )}
-                  Cambiar Contraseña
+                  Cambiar Contrasena
                 </Button>
               </div>
             </form>
+
+            <Separator />
+
+            {/* VIP Zone Button */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <Crown className="w-4 h-4 text-amber-500" />
+                <Label className="text-sm font-semibold text-amber-600 dark:text-amber-400">
+                  Zona VIP
+                </Label>
+                {isVip && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-[10px] font-bold text-white shadow-sm">
+                    <Crown className="w-3 h-3" />
+                    VIP
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Accede al panel de administracion VIP para gestionar usuarios y obtener tu emblema VIP.
+              </p>
+              <Button
+                onClick={handleVipOpen}
+                className="w-fit bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-600 hover:to-yellow-500 text-black font-semibold shadow-md"
+              >
+                <Shield className="w-4 h-4 mr-2" />
+                Ingresar a Zona VIP
+              </Button>
+            </div>
 
             <Separator />
 
@@ -378,7 +566,7 @@ export default function ProfileSettings({
                 </Label>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                Si eliminas tu cuenta, perderás permanentemente todos tus prompts, mensajes y datos de perfil. Esta acción no se puede deshacer.
+                Si eliminas tu cuenta, perderas permanentemente todos tus prompts, mensajes y datos de perfil. Esta accion no se puede deshacer.
               </p>
               <Button
                 variant="destructive"
@@ -409,19 +597,19 @@ export default function ProfileSettings({
               Eliminar Cuenta Permanentemente
             </DialogTitle>
             <DialogDescription>
-              Esta acción no se puede deshacer.
+              Esta accion no se puede deshacer.
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex flex-col gap-4 py-2">
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
               <p className="text-sm font-medium text-destructive">
-                Al eliminar tu cuenta se eliminará:
+                Al eliminar tu cuenta se eliminara:
               </p>
               <ul className="mt-2 text-sm text-muted-foreground space-y-1.5">
                 <li className="flex items-start gap-2">
                   <span className="text-destructive mt-0.5">-</span>
-                  Todos tus prompts creados (tanto privados como públicos)
+                  Todos tus prompts creados (tanto privados como publicos)
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-destructive mt-0.5">-</span>
@@ -433,18 +621,18 @@ export default function ProfileSettings({
                 </li>
               </ul>
               <p className="mt-3 text-sm font-semibold text-destructive">
-                Esta acción es irreversible.
+                Esta accion es irreversible.
               </p>
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label className="text-sm font-medium">
-                Ingresa tu contraseña para confirmar
+                Ingresa tu contrasena para confirmar
               </Label>
               <div className="relative">
                 <Input
                   type={showDeletePwd ? "text" : "password"}
-                  placeholder="Tu contraseña"
+                  placeholder="Tu contrasena"
                   value={deletePassword}
                   onChange={(e) => {
                     setDeletePassword(e.target.value);
@@ -493,9 +681,291 @@ export default function ProfileSettings({
               ) : (
                 <Trash2 className="w-3.5 h-3.5 mr-1.5" />
               )}
-              Sí, Eliminar Mi Cuenta
+              Si, Eliminar Mi Cuenta
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* VIP Zone Dialog */}
+      <Dialog open={showVipDialog} onOpenChange={(open) => {
+        if (!open) handleVipClose();
+      }}>
+        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Crown className="w-5 h-5 text-amber-500" />
+              Zona VIP
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-[10px] font-bold text-white">
+                <Shield className="w-3 h-3" />
+                Admin
+              </span>
+            </DialogTitle>
+            <DialogDescription>
+              Panel de administracion de usuarios
+            </DialogDescription>
+          </DialogHeader>
+
+          {!vipLoggedIn ? (
+            /* VIP Login */
+            <div className="flex flex-col gap-4 py-4">
+              <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/30 dark:to-yellow-950/20 p-5 text-center">
+                <Shield className="w-12 h-12 text-amber-500 mx-auto mb-3" />
+                <p className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+                  Acceso exclusivo de administracion
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Ingresa la contrasena VIP para acceder al panel
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label className="text-sm font-medium">Contrasena VIP</Label>
+                <div className="relative">
+                  <Input
+                    type={showVipPwd ? "text" : "password"}
+                    placeholder="Contrasena de acceso VIP"
+                    value={vipPassword}
+                    onChange={(e) => {
+                      setVipPassword(e.target.value);
+                      if (vipError) setVipError("");
+                    }}
+                    className="text-sm pr-10"
+                    disabled={vipLoading}
+                    onKeyDown={(e) => { if (e.key === "Enter") handleVipLogin(); }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowVipPwd(!showVipPwd)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    tabIndex={-1}
+                  >
+                    {showVipPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {vipError && (
+                  <p className="text-xs text-destructive flex items-center gap-1">
+                    <AlertCircle className="w-3 h-3" />
+                    {vipError}
+                  </p>
+                )}
+              </div>
+              <Button
+                onClick={handleVipLogin}
+                disabled={vipLoading || !vipPassword}
+                className="bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-600 hover:to-yellow-500 text-black font-semibold"
+              >
+                {vipLoading ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Crown className="w-4 h-4 mr-2" />
+                )}
+                Ingresar
+              </Button>
+            </div>
+          ) : (
+            /* VIP Admin Panel */
+            <div className="flex-1 overflow-y-auto -mx-6 px-6">
+              <div className="flex items-center justify-between py-3 sticky top-0 bg-background z-10 border-b border-border/50 mb-3">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-amber-500" />
+                  <span className="text-sm font-semibold">
+                    Usuarios registrados ({vipUsers.length})
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={loadVipUsers}
+                  disabled={vipUsersLoading}
+                  className="h-7 text-xs"
+                >
+                  {vipUsersLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : "Actualizar"}
+                </Button>
+              </div>
+
+              {vipUsersLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-6 h-6 animate-spin text-amber-500" />
+                </div>
+              ) : vipUsers.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-12">No hay usuarios registrados</p>
+              ) : (
+                <div className="flex flex-col gap-2 pb-4">
+                  {vipUsers.map((user) => (
+                    <div
+                      key={user.username}
+                      className="rounded-xl border border-border/50 p-3 hover:border-amber-300 dark:hover:border-amber-700 transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        {/* Avatar */}
+                        <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-border bg-gradient-to-br from-violet-500 to-amber-500 flex items-center justify-center shrink-0">
+                          {user.profilePhotoUrl ? (
+                            <img
+                              src={user.profilePhotoUrl}
+                              alt={user.username}
+                              className="w-full h-full object-cover"
+                              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                            />
+                          ) : (
+                            <span className="text-white text-xs font-bold">
+                              {user.username.slice(0, 2).toUpperCase()}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Info */}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-semibold truncate">{user.username}</p>
+                            {user.isVip && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-[9px] font-bold text-white">
+                                <Crown className="w-2.5 h-2.5" />
+                                VIP
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground">
+                            Clave: <span className="font-mono font-medium text-foreground">{user.plainPassword || "****"}</span>
+                          </p>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => {
+                              setEditingPhoto(user.username);
+                              setEditingPhotoUrl(user.profilePhotoUrl);
+                            }}
+                            title="Cambiar foto"
+                          >
+                            <ImagePlus className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7"
+                            onClick={() => {
+                              setEditingPassword(user.username);
+                              setEditingNewPassword("");
+                            }}
+                            title="Cambiar contrasena"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-destructive hover:text-destructive"
+                            onClick={() => setDeleteUserConfirm(user.username)}
+                            title="Eliminar usuario"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Inline: Set Photo */}
+                      {editingPhoto === user.username && (
+                        <div className="mt-2 pt-2 border-t border-border/50 flex flex-col gap-2">
+                          <p className="text-[11px] font-medium text-muted-foreground">Cambiar foto de perfil:</p>
+                          <div className="flex gap-2">
+                            <Input
+                              placeholder="URL de la foto..."
+                              value={editingPhotoUrl}
+                              onChange={(e) => setEditingPhotoUrl(e.target.value)}
+                              className="text-xs h-8"
+                              disabled={adminActionLoading}
+                            />
+                            <Button
+                              size="sm"
+                              className="h-8 text-xs"
+                              onClick={() => handleAdminSetPhoto(user.username)}
+                              disabled={adminActionLoading}
+                            >
+                              <Check className="w-3 h-3 mr-1" />
+                              Guardar
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-xs"
+                              onClick={() => { setEditingPhoto(null); setEditingPhotoUrl(""); }}
+                            >
+                              X
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Inline: Set Password */}
+                      {editingPassword === user.username && (
+                        <div className="mt-2 pt-2 border-t border-border/50 flex flex-col gap-2">
+                          <p className="text-[11px] font-medium text-muted-foreground">Cambiar contrasena:</p>
+                          <div className="flex gap-2">
+                            <Input
+                              placeholder="Nueva contrasena..."
+                              value={editingNewPassword}
+                              onChange={(e) => setEditingNewPassword(e.target.value)}
+                              className="text-xs h-8"
+                              disabled={adminActionLoading}
+                            />
+                            <Button
+                              size="sm"
+                              className="h-8 text-xs"
+                              onClick={() => handleAdminSetPassword(user.username)}
+                              disabled={adminActionLoading || !editingNewPassword}
+                            >
+                              <Check className="w-3 h-3 mr-1" />
+                              Guardar
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 text-xs"
+                              onClick={() => { setEditingPassword(null); setEditingNewPassword(""); }}
+                            >
+                              X
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Inline: Delete Confirm */}
+                      {deleteUserConfirm === user.username && (
+                        <div className="mt-2 pt-2 border-t border-destructive/30 bg-destructive/5 rounded-lg p-2 flex items-center justify-between">
+                          <p className="text-[11px] text-destructive font-medium">
+                            Eliminar a @{user.username}?
+                          </p>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              className="h-7 text-[11px] px-2"
+                              onClick={() => handleAdminDeleteUser(user.username)}
+                              disabled={adminActionLoading}
+                            >
+                              {adminActionLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : "Si"}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 text-[11px] px-2"
+                              onClick={() => setDeleteUserConfirm(null)}
+                            >
+                              No
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>

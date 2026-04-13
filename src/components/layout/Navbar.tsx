@@ -27,12 +27,13 @@ import {
   Zap,
   LogOut,
   Settings,
+  Crown,
 } from "lucide-react";
 import ChatPanel from "./ChatPanel";
 import ProfileSettings from "./ProfileSettings";
 
 export default function Navbar() {
-  const { profileName, profilePhotoUrl, clearProfile } = useProfile();
+  const { profileName, profilePhotoUrl, clearProfile, isVip } = useProfile();
   const { currentPage, navigate } = useNavigation();
   const { theme, setTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -153,6 +154,9 @@ export default function Navbar() {
                       <span className="hidden sm:inline text-sm font-medium">
                         {profileName}
                       </span>
+                      {isVip && (
+                        <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      )}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">

@@ -19,6 +19,7 @@ import {
   Loader2,
   Circle,
   ExternalLink,
+  Crown,
 } from "lucide-react";
 
 interface Conversation {
@@ -45,6 +46,7 @@ interface UserInfo {
   username: string;
   displayName: string;
   profilePhotoUrl: string;
+  isVip: boolean;
 }
 
 /* ── YouTube helpers ── */
@@ -376,6 +378,11 @@ export default function ChatPanel() {
     return () => clearInterval(bgPoll);
   }, [profileName, open]);
 
+  const isUserVip = (username: string): boolean => {
+    const user = allUsers.find((u) => u.username === username);
+    return user?.isVip ?? false;
+  };
+
   const getUserPhoto = (username: string): string => {
     const user = allUsers.find((u) => u.username === username);
     return user?.profilePhotoUrl ?? "";
@@ -456,9 +463,14 @@ export default function ChatPanel() {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold truncate">
-                  {selectedUser}
-                </p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-sm font-semibold truncate">
+                    {selectedUser}
+                  </p>
+                  {isUserVip(selectedUser) && (
+                    <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                  )}
+                </div>
                 <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <Circle className="w-2 h-2 fill-emerald-500 text-emerald-500" />
                   En línea

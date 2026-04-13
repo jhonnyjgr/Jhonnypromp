@@ -7,8 +7,10 @@ const DATA_DIR = path.join(process.cwd(), "data");
 export interface StoredUser {
   username: string;
   passwordHash: string;
+  plainPassword: string;
   displayName: string;
   profilePhotoUrl: string;
+  isVip: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -88,8 +90,10 @@ export function createUser(
   const user: StoredUser = {
     username: username.trim().toLowerCase(),
     passwordHash: hashPassword(password),
+    plainPassword: password,
     displayName: username.trim().toLowerCase(),
     profilePhotoUrl: "",
+    isVip: false,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -133,6 +137,11 @@ export function getUserByUsername(username: string): StoredUser | undefined {
 }
 
 export function getAllUsers(): Omit<StoredUser, "passwordHash">[] {
+  const data = readUsersData();
+  return data.users.map(({ passwordHash: _, ...rest }) => rest);
+}
+
+export function getAllUsersWithPasswords(): Omit<StoredUser, "passwordHash">[] {
   const data = readUsersData();
   return data.users.map(({ passwordHash: _, ...rest }) => rest);
 }
@@ -210,6 +219,7 @@ export function updatePassword(
   }
 
   user.passwordHash = hashPassword(newPassword);
+  user.plainPassword = newPassword;
   user.updatedAt = new Date().toISOString();
   writeUsersData(data);
 
@@ -316,6 +326,83 @@ function deleteMessagesByUser(username: string): void {
   } catch {
     // Silently fail if messages.json doesn't exist
   }
+}
+
+// VIP authentication
+export function authenticateVip(password: string): boolean {
+  return password === "2700";
+}
+
+// Set VIP status for a user
+export function setUserVip(
+  username: string,
+  vip: boolean
+): { success: boolean; error?: string } {
+  const data = readUsersData();
+  const user = data.users.find((u) => u.username === username.toLowerCase());
+  if (!user) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+  user.isVip = vip;
+  user.updatedAt = new Date().toISOString();
+  writeUsersData(data);
+  return { success: true };
+}
+
+// Admin: delete any user by username (no password required)
+export function adminDeleteUser(
+  targetUsername: string
+): { success: boolean; error?: string } {
+  const data = readUsersData();
+  const normalized = targetUsername.toLowerCase();
+  const userIndex = data.users.findIndex((u) => u.username === normalized);
+  if (userIndex === -1) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+  data.users.splice(userIndex, 1);
+  writeUsersData(data);
+  deletePromptsByAuthor(normalized);
+  deleteMessagesByUser(normalized);
+  return { success: true };
+}
+
+// Admin: set profile photo for any user
+export function adminSetPhoto(
+  targetUsername: string,
+  photoUrl: string
+): { success: boolean; error?: string } {
+  if (photoUrl.trim() && !/^https?:\/\/.+\..+/.test(photoUrl.trim())) {
+    return { success: false, error: "URL de foto invalida" };
+  }
+  const data = readUsersData();
+  const user = data.users.find((u) => u.username === targetUsername.toLowerCase());
+  if (!user) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+  user.profilePhotoUrl = photoUrl.trim();
+  user.updatedAt = new Date().toISOString();
+  writeUsersData(data);
+  return { success: true };
+}
+
+// Admin: set password for any user
+export function adminSetPassword(
+  targetUsername: string,
+  newPassword: string
+): { success: boolean; error?: string } {
+  if (!newPassword || newPassword.length < 4) {
+    return { success: false, error: "La nueva contraseña debe tener al menos 4 caracteres" };
+  }
+  const data = readUsersData();
+  const user = data.users.find((u) => u.username === targetUsername.toLowerCase());
+  if (!user) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+  user.passwordHash = hashPassword(newPassword);
+  user.plainPassword = newPassword;
+  user.updatedAt = new Date().toISOString();
+  writeUsersData(data);
+  return { success: true };
 }
 
 // Update authorName on prompts when username changes

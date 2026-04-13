@@ -7,6 +7,7 @@ interface ProfileContextType {
   mounted: boolean;
   isLoggedIn: boolean;
   profilePhotoUrl: string;
+  isVip: boolean;
   setProfileName: (name: string) => void;
   clearProfile: () => void;
   login: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
@@ -15,6 +16,7 @@ interface ProfileContextType {
     type: "username" | "password" | "photo";
     payload: Record<string, string>;
   }) => Promise<{ success: boolean; error?: string; data?: Record<string, string> }>;
+  setVip: (vip: boolean) => void;
 }
 
 const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
@@ -22,6 +24,7 @@ const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
 const STORAGE_KEY = "jp365_profile";
 const AUTH_KEY = "jp365_authenticated";
 const PHOTO_KEY = "jp365_photo";
+const VIP_KEY = "jp365_vip";
 
 function getProfileFromStorage(): string | null {
   if (typeof window === "undefined") return null;
@@ -38,6 +41,11 @@ function getPhotoFromStorage(): string {
   return localStorage.getItem(PHOTO_KEY) ?? "";
 }
 
+function getVipFromStorage(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(VIP_KEY) === "true";
+}
+
 function subscribeToStorage(callback: () => void) {
   window.addEventListener("storage", callback);
   return () => window.removeEventListener("storage", callback);
@@ -52,6 +60,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const profileName = useSyncExternalStore(subscribeToStorage, getProfileFromStorage, () => null);
   const isLoggedIn = useSyncExternalStore(subscribeToStorage, getAuthFromStorage, () => false);
   const profilePhotoUrl = useSyncExternalStore(subscribeToStorage, getPhotoFromStorage, () => "");
+  const isVip = useSyncExternalStore(subscribeToStorage, getVipFromStorage, () => false);
 
   const [, forceUpdate] = useState(0);
 
@@ -60,6 +69,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
     window.dispatchEvent(new StorageEvent("storage", { key: AUTH_KEY }));
     window.dispatchEvent(new StorageEvent("storage", { key: PHOTO_KEY }));
+    window.dispatchEvent(new StorageEvent("storage", { key: VIP_KEY }));
   }, []);
 
   const persistLogin = useCallback((name: string) => {
@@ -78,13 +88,25 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       const data = await res.json();
       if (res.ok) {
         persistLogin(data.username);
+        // Check VIP status from server
+        try {
+          const userRes = await fetch("/api/auth/users");
+          if (userRes.ok) {
+            const userData = await userRes.json();
+            const foundUser = userData.users.find((u: { username: string; isVip?: boolean }) => u.username === data.username);
+            if (foundUser?.isVip) {
+              localStorage.setItem(VIP_KEY, "true");
+            }
+          }
+        } catch { /* ignore */ }
+        triggerUpdate();
         return { success: true };
       }
-      return { success: false, error: data.error ?? "Error al iniciar sesión" };
+      return { success: false, error: data.error ?? "Error al iniciar sesion" };
     } catch {
-      return { success: false, error: "Error de red. Inténtalo de nuevo." };
+      return { success: false, error: "Error de red. Intenta de nuevo." };
     }
-  }, [persistLogin]);
+  }, [persistLogin, triggerUpdate]);
 
   const register = useCallback(async (username: string, password: string) => {
     try {
@@ -100,7 +122,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
       }
       return { success: false, error: data.error ?? "Error al registrarse" };
     } catch {
-      return { success: false, error: "Error de red. Inténtalo de nuevo." };
+      return { success: false, error: "Error de red. Intenta de nuevo." };
     }
   }, [persistLogin]);
 
@@ -142,9 +164,18 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
       return { success: true };
     } catch {
-      return { success: false, error: "Error de red. Inténtalo de nuevo." };
+      return { success: false, error: "Error de red. Intenta de nuevo." };
     }
   }, [profileName, triggerUpdate]);
+
+  const setVip = useCallback((vip: boolean) => {
+    if (vip) {
+      localStorage.setItem(VIP_KEY, "true");
+    } else {
+      localStorage.removeItem(VIP_KEY);
+    }
+    triggerUpdate();
+  }, [triggerUpdate]);
 
   const setProfileName = useCallback((name: string) => {
     localStorage.setItem(STORAGE_KEY, name);
@@ -155,12 +186,13 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(AUTH_KEY);
     localStorage.removeItem(PHOTO_KEY);
+    localStorage.removeItem(VIP_KEY);
     triggerUpdate();
   }, [triggerUpdate]);
 
   return (
     <ProfileContext.Provider
-      value={{ profileName, mounted, isLoggedIn, profilePhotoUrl, setProfileName, clearProfile, login, register, updateProfile }}
+      value={{ profileName, mounted, isLoggedIn, profilePhotoUrl, isVip, setProfileName, clearProfile, login, register, updateProfile, setVip }}
     >
       {children}
     </ProfileContext.Provider>
