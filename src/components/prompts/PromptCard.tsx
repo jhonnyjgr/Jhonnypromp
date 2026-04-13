@@ -35,11 +35,14 @@ import {
   Check,
   ExternalLink,
   ImageIcon,
+  Play,
   Share2,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Prompt } from "@/types";
 import { getCategoryEmoji } from "@/types";
+import { findAllEmbeds } from "@/lib/embed-helpers";
+import EmbedRenderer from "@/components/ui/embed-renderer";
 
 interface PromptCardProps {
   prompt: Prompt & { authorUsername?: string };
@@ -142,7 +145,7 @@ export default function PromptCard({
       await fetch(`/api/prompts/${prompt.id}/copy`, { method: "POST" });
       await navigator.clipboard.writeText(prompt.content);
       setCopied(true);
-      toast.success("¡Prompt copiado al portapapeles!");
+      toast.success("Prompt copiado al portapapeles!");
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast.error("Error al copiar el prompt");
@@ -167,7 +170,7 @@ export default function PromptCard({
     setTimeout(() => setSharing(false), 1500);
   };
 
-  const shareText = `✨ ${prompt.title}\n\n${prompt.content.slice(0, 300)}${prompt.content.length > 300 ? "..." : ""}\n\n— Compartido desde Jhonny Prompt 365`;
+  const shareText = `${prompt.title}\n\n${prompt.content.slice(0, 300)}${prompt.content.length > 300 ? "..." : ""}\n\n-- Compartido desde Jhonny Prompt 365`;
 
   const shareOnWhatsApp = () => {
     const url = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
@@ -192,12 +195,13 @@ export default function PromptCard({
   const copyShareLink = () => {
     const link = `${typeof window !== "undefined" ? window.location.origin : ""}`;
     navigator.clipboard.writeText(link);
-    toast.success("¡Enlace copiado al portapapeles!");
+    toast.success("Enlace copiado al portapapeles!");
   };
 
   const isLongContent = prompt.content.length > 200;
   const hasImage = !!(prompt.imageUrl && prompt.imageUrl.trim());
   const contentHasImages = textContainsImages(prompt.content);
+  const contentEmbeds = findAllEmbeds(prompt.content);
 
   return (
     <>
@@ -278,20 +282,20 @@ export default function PromptCard({
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
                         <DropdownMenuItem onClick={shareOnWhatsApp}>
-                          📱 WhatsApp
+                          WhatsApp
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={shareOnFacebook}>
-                          📘 Facebook
+                          Facebook
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={shareOnTwitter}>
-                          🐦 Twitter / X
+                          Twitter / X
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={shareOnTelegram}>
-                          ✈️ Telegram
+                          Telegram
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={copyShareLink}>
-                          📋 Copiar enlace
+                          Copiar enlace
                         </DropdownMenuItem>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
@@ -316,10 +320,19 @@ export default function PromptCard({
                   onClick={() => setExpanded(!expanded)}
                   className="text-xs text-violet-600 dark:text-violet-400 hover:underline mt-1"
                 >
-                  {expanded ? "Ver menos" : "Ver más"}
+                  {expanded ? "Ver menos" : "Ver mas"}
                 </button>
               )}
             </div>
+
+            {/* Embedded videos from content URLs */}
+            {contentEmbeds.length > 0 && (
+              <div className="flex flex-col gap-2">
+                {contentEmbeds.map((embed, i) => (
+                  <EmbedRenderer key={`${embed.type}-${embed.id}`} embed={embed} />
+                ))}
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-2 border-t border-border/50">
               <div className="flex items-center gap-2">
@@ -335,6 +348,12 @@ export default function PromptCard({
                 {(hasImage || contentHasImages) && (
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
                     <ImageIcon className="w-3 h-3" />
+                  </span>
+                )}
+                {contentEmbeds.length > 0 && (
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <Play className="w-3 h-3" />
+                    {contentEmbeds.length}
                   </span>
                 )}
               </div>
@@ -353,7 +372,7 @@ export default function PromptCard({
                     ) : (
                       <Share2 className="w-3 h-3 mr-1" />
                     )}
-                    {sharing ? "¡Compartido!" : "Compartir"}
+                    {sharing ? "Compartido!" : "Compartir"}
                   </Button>
                 )}
 
@@ -367,7 +386,7 @@ export default function PromptCard({
                     className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground transition-all"
                   >
                     <Globe className="w-3 h-3 mr-1" />
-                    {sharing ? "Actualizando..." : "Público"}
+                    {sharing ? "Actualizando..." : "Publico"}
                   </Button>
                 )}
 
@@ -386,20 +405,20 @@ export default function PromptCard({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onClick={shareOnWhatsApp}>
-                        📱 WhatsApp
+                        WhatsApp
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={shareOnFacebook}>
-                        📘 Facebook
+                        Facebook
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={shareOnTwitter}>
-                        🐦 Twitter / X
+                        Twitter / X
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={shareOnTelegram}>
-                        ✈️ Telegram
+                        Telegram
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={copyShareLink}>
-                        📋 Copiar enlace
+                        Copiar enlace
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -418,7 +437,7 @@ export default function PromptCard({
                   {copied ? (
                     <>
                       <Check className="w-3 h-3 mr-1" />
-                      ¡Copiado!
+                      Copiado!
                     </>
                   ) : (
                     <>
@@ -439,7 +458,7 @@ export default function PromptCard({
           <AlertDialogHeader>
             <AlertDialogTitle>Eliminar Prompt</AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Estás seguro de que deseas eliminar &quot;{prompt.title}&quot;? Esta acción
+              Estas seguro de que deseas eliminar &quot;{prompt.title}&quot;? Esta accion
               no se puede deshacer.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -464,8 +483,8 @@ export default function PromptCard({
               Compartir a la Comunidad
             </AlertDialogTitle>
             <AlertDialogDescription>
-              ¿Quieres que &quot;{prompt.title}&quot; sea visible para todos en el feed de la comunidad?
-              Cualquier persona podrá copiar y usar tu prompt.
+              Quieres que &quot;{prompt.title}&quot; sea visible para todos en el feed de la comunidad?
+              Cualquier persona podra copiar y usar tu prompt.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -475,7 +494,7 @@ export default function PromptCard({
               className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white"
             >
               <Globe className="w-4 h-4 mr-2" />
-              Sí, Compartir
+              Si, Compartir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

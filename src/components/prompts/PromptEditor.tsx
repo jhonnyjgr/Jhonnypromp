@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useProfile } from "@/context/ProfileContext";
 import { useNavigation } from "@/context/NavigationContext";
 import { Button } from "@/components/ui/button";
@@ -29,10 +29,14 @@ import {
   Save,
   ImageIcon,
   X,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { PromptCategory } from "@/types";
 import { CATEGORIES } from "@/types";
+import { findAllEmbeds } from "@/lib/embed-helpers";
+import EmbedRenderer from "@/components/ui/embed-renderer";
 
 interface PromptEditorProps {
   promptId?: string | null;
@@ -50,6 +54,13 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ title?: string; content?: string; imageUrl?: string }>({});
+  const [showPreview, setShowPreview] = useState(false);
+
+  // Detect embeds in content for live preview
+  const contentEmbeds = useMemo(() => {
+    if (!showPreview) return [];
+    return findAllEmbeds(content);
+  }, [content, showPreview]);
 
   useEffect(() => {
     if (promptId) {
@@ -85,12 +96,12 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
 
   const validate = () => {
     const newErrors: typeof errors = {};
-    if (!title.trim()) newErrors.title = "El título es obligatorio";
+    if (!title.trim()) newErrors.title = "El titulo es obligatorio";
     else if (title.length > 200)
-      newErrors.title = "El título debe tener menos de 200 caracteres";
+      newErrors.title = "El titulo debe tener menos de 200 caracteres";
     if (!content.trim()) newErrors.content = "El contenido es obligatorio";
     if (imageUrl.trim() && !/^https?:\/\/.+\..+/.test(imageUrl.trim())) {
-      newErrors.imageUrl = "La URL de la imagen debe ser un enlace válido (https://...)";
+      newErrors.imageUrl = "La URL de la imagen debe ser un enlace valido (https://...)";
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -125,14 +136,14 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
       });
 
       if (res.ok) {
-        toast.success(promptId ? "¡Prompt actualizado!" : "¡Prompt creado!");
+        toast.success(promptId ? "Prompt actualizado!" : "Prompt creado!");
         navigate("my-prompts");
       } else {
         const data = await res.json();
         toast.error(data.error ?? "Error al guardar el prompt");
       }
     } catch {
-      toast.error("Error de red. Inténtalo de nuevo.");
+      toast.error("Error de red. Intenta de nuevo.");
     } finally {
       setSaving(false);
     }
@@ -170,7 +181,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
             <p className="text-sm text-muted-foreground">
               {promptId
                 ? "Actualiza los detalles de tu prompt"
-                : "Crea un nuevo prompt para tu colección"}
+                : "Crea un nuevo prompt para tu coleccion"}
             </p>
           </div>
         </div>
@@ -181,11 +192,11 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
               {/* Title */}
               <div className="flex flex-col gap-2">
                 <Label htmlFor="title" className="text-sm font-medium">
-                  Título
+                  Titulo
                 </Label>
                 <Input
                   id="title"
-                  placeholder="Dale a tu prompt un título llamativo..."
+                  placeholder="Dale a tu prompt un titulo llamativo..."
                   value={title}
                   onChange={(e) => {
                     setTitle(e.target.value);
@@ -201,7 +212,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                     <p className="text-xs text-destructive">{errors.title}</p>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      Un título claro y descriptivo
+                      Un titulo claro y descriptivo
                     </p>
                   )}
                   <span className="text-xs text-muted-foreground">
@@ -212,12 +223,22 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
 
               {/* Content */}
               <div className="flex flex-col gap-2">
-                <Label htmlFor="content" className="text-sm font-medium">
-                  Contenido del Prompt
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="content" className="text-sm font-medium">
+                    Contenido del Prompt
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPreview(!showPreview)}
+                    className="text-xs text-violet-600 dark:text-violet-400 hover:underline flex items-center gap-1 transition-colors"
+                  >
+                    {showPreview ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                    {showPreview ? "Ocultar vista previa" : "Vista previa"}
+                  </button>
+                </div>
                 <Textarea
                   id="content"
-                  placeholder="Escribe tu prompt aquí... Puedes incluir URLs y enlaces. Sé lo más detallado posible para mejores resultados con la IA."
+                  placeholder="Escribe tu prompt aqui... Puedes incluir URLs de YouTube, TikTok, Twitter, Instagram u otros enlaces. Los videos se mostraran con vista previa reprodudible dentro del prompt."
                   value={content}
                   onChange={(e) => {
                     setContent(e.target.value);
@@ -229,6 +250,29 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                 />
                 {errors.content && (
                   <p className="text-xs text-destructive">{errors.content}</p>
+                )}
+
+                {/* Live Embed Preview */}
+                {showPreview && contentEmbeds.length > 0 && (
+                  <div className="mt-3 rounded-xl border border-violet-200 dark:border-violet-800 bg-violet-50/50 dark:bg-violet-950/20 p-3">
+                    <p className="text-xs font-semibold text-violet-600 dark:text-violet-400 mb-3 flex items-center gap-1.5">
+                      <Eye className="w-3.5 h-3.5" />
+                      Vista previa de contenido multimedia
+                    </p>
+                    <div className="flex flex-col gap-3">
+                      {contentEmbeds.map((embed) => (
+                        <EmbedRenderer key={`${embed.type}-${embed.id}`} embed={embed} compact />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {showPreview && !contentEmbeds.length && content.length > 10 && (
+                  <div className="mt-3 rounded-xl border border-border/50 bg-muted/30 p-4">
+                    <p className="text-xs text-muted-foreground text-center">
+                      Pega un enlace de YouTube, TikTok, Twitter o Instagram en el contenido para ver la vista previa aqui.
+                    </p>
+                  </div>
                 )}
               </div>
 
@@ -264,7 +308,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                   <p className="text-xs text-destructive">{errors.imageUrl}</p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Agrega una imagen relacionada con tu prompt. Se mostrará en la tarjeta del prompt.
+                  Agrega una imagen relacionada con tu prompt. Se mostrara en la tarjeta del prompt.
                 </p>
 
                 {/* Image Preview */}
@@ -283,7 +327,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
 
               {/* Category */}
               <div className="flex flex-col gap-2">
-                <Label className="text-sm font-medium">Categoría</Label>
+                <Label className="text-sm font-medium">Categoria</Label>
                 <Select
                   value={category}
                   onValueChange={(v) => setCategory(v as PromptCategory)}
@@ -316,8 +360,8 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {isPublic
-                        ? "Este prompt será visible para todos en el feed de la comunidad"
-                        : "Solo tú puedes ver este prompt"}
+                        ? "Este prompt sera visible para todos en el feed de la comunidad"
+                        : "Solo tu puedes ver este prompt"}
                     </p>
                   </div>
                 </div>

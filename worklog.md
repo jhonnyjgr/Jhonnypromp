@@ -98,3 +98,33 @@ Stage Summary:
 - Mensaje de aviso claro y detallado sobre lo que se perderá
 - Acción irreversible con confirmación en dos pasos (botón + contraseña)
 - Tras eliminar, se cierra la sesión automáticamente
+
+---
+Task ID: 5
+Agent: Main Agent
+Task: Permitir URLs de YouTube y redes sociales en el contenido del prompt con vista previa reproducible
+
+Work Log:
+- Creé `src/lib/embed-helpers.ts` con funciones para detectar y extraer URLs embebibles (YouTube, TikTok, Twitter/X, Instagram)
+- Creé `src/components/ui/embed-renderer.tsx` - componente reutilizable que renderiza:
+  - YouTube: thumbnail con botón Play, expandible a iframe reprodudible
+  - TikTok: iframe embebido con enlace directo
+  - Twitter/X: iframe embebido del post
+  - Instagram: iframe embebido del post/reel
+- Actualicé `src/components/prompts/PromptCard.tsx`:
+  - Usa `findAllEmbeds()` para detectar URLs embebibles en el contenido
+  - Renderiza `EmbedRenderer` por cada URL detectada debajo del texto del prompt
+  - Indicador con icono Play y conteo de videos en la barra inferior
+- Actualicé `src/components/prompts/PromptEditor.tsx`:
+  - Botón "Vista previa" junto al label del contenido
+  - Vista previa en vivo de videos embebidos mientras el usuario escribe
+  - Zona de vista previa con borde violeta cuando hay contenido multimedia detectado
+  - Mensaje informativo cuando no hay contenido embebible
+- Verificación: 0 errores ESLint
+
+Stage Summary:
+- YouTube: se muestra thumbnail con botón Play, al tocar se expande al reproductor embebido
+- TikTok, Twitter/X, Instagram: se muestran como iframes embebidos reproducibles
+- El editor muestra vista previa en tiempo real al pegar URLs de video/redes sociales
+- En la tarjeta del prompt publicado, los videos se muestran listos para reproducir
+- La detección es automática: basta con pegar la URL en el contenido del prompt
