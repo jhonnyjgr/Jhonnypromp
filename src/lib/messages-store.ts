@@ -124,6 +124,45 @@ export function getConversationsForUser(username: string): {
     );
 }
 
+export function updateMessageUsernames(
+  oldUsername: string,
+  newUsername: string
+): void {
+  try {
+    const data = readMessagesData();
+    const old = oldUsername.toLowerCase();
+    const newU = newUsername.toLowerCase();
+
+    let updated = false;
+    data.messages = data.messages.map((m) => {
+      let changed = false;
+      let from = m.fromUser;
+      let to = m.toUser;
+
+      if (m.fromUser === old) {
+        from = newU;
+        changed = true;
+      }
+      if (m.toUser === old) {
+        to = newU;
+        changed = true;
+      }
+
+      if (changed) {
+        updated = true;
+        return { ...m, fromUser: from, toUser: to };
+      }
+      return m;
+    });
+
+    if (updated) {
+      writeMessagesData(data);
+    }
+  } catch {
+    // Silently fail if messages.json doesn't exist
+  }
+}
+
 export function markMessagesAsRead(
   fromUser: string,
   toUser: string

@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { updateMessageUsernames } from "./messages-store";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 
@@ -192,6 +193,9 @@ export function updateUsername(
 
   // Also update authorName on all prompts by this user
   updatePromptAuthor(oldUsername, newNormalized);
+
+  // Also update fromUser/toUser on all messages involving this user
+  updateMessageUsernames(oldUsername, newNormalized);
 
   return { success: true, newUsername: newNormalized };
 }
