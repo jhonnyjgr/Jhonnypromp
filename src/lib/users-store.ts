@@ -237,6 +237,87 @@ export function updateProfilePhoto(
   return { success: true, photoUrl: photoUrl.trim() };
 }
 
+export function deleteUser(
+  username: string,
+  password: string
+): { success: boolean; error?: string } {
+  if (!username.trim() || !password) {
+    return { success: false, error: "Usuario y contraseña son obligatorios" };
+  }
+
+  const data = readUsersData();
+  const normalizedUsername = username.trim().toLowerCase();
+  const userIndex = data.users.findIndex(
+    (u) => u.username === normalizedUsername
+  );
+
+  if (userIndex === -1) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+
+  const user = data.users[userIndex];
+  if (user.passwordHash !== hashPassword(password)) {
+    return { success: false, error: "Contraseña incorrecta" };
+  }
+
+  // Remove user from users.json
+  data.users.splice(userIndex, 1);
+  writeUsersData(data);
+
+  // Remove all prompts by this user
+  deletePromptsByAuthor(normalizedUsername);
+
+  // Remove all messages involving this user
+  deleteMessagesByUser(normalizedUsername);
+
+  return { success: true };
+}
+
+function deletePromptsByAuthor(username: string): void {
+  try {
+    const promptsPath = path.join(DATA_DIR, "prompts.json");
+    const raw = fs.readFileSync(promptsPath, "utf-8");
+    const promptsData = JSON.parse(raw);
+
+    if (promptsData.prompts && Array.isArray(promptsData.prompts)) {
+      const filtered = promptsData.prompts.filter(
+        (p: Record<string, unknown>) =>
+          typeof p.authorName !== "string" ||
+          p.authorName.toLowerCase() !== username.toLowerCase()
+      );
+      fs.writeFileSync(
+        promptsPath,
+        JSON.stringify({ prompts: filtered }, null, 2),
+        "utf-8"
+      );
+    }
+  } catch {
+    // Silently fail if prompts.json doesn't exist
+  }
+}
+
+function deleteMessagesByUser(username: string): void {
+  try {
+    const messagesPath = path.join(DATA_DIR, "messages.json");
+    const raw = fs.readFileSync(messagesPath, "utf-8");
+    const messagesData = JSON.parse(raw);
+
+    if (messagesData.messages && Array.isArray(messagesData.messages)) {
+      const filtered = messagesData.messages.filter(
+        (m: Record<string, unknown>) =>
+          m.fromUser !== username && m.toUser !== username
+      );
+      fs.writeFileSync(
+        messagesPath,
+        JSON.stringify({ messages: filtered }, null, 2),
+        "utf-8"
+      );
+    }
+  } catch {
+    // Silently fail if messages.json doesn't exist
+  }
+}
+
 // Update authorName on prompts when username changes
 function updatePromptAuthor(oldUsername: string, newUsername: string): void {
   try {

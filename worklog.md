@@ -72,3 +72,29 @@ Stage Summary:
 - El buscador funciona como filtro opcional, no como requisito para ver usuarios
 - Las conversaciones recientes siguen apareciendo primero en la sección "Recientes"
 - Los usuarios con conversación existente no se duplican en la lista de disponibles
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Añadir función para eliminar cuenta con mensaje de aviso
+
+Work Log:
+- Añadí `deleteUser()` a `src/lib/users-store.ts` que verifica contraseña, elimina usuario de users.json, prompts del usuario de prompts.json, y mensajes del usuario de messages.json
+- Añadí funciones auxiliares `deletePromptsByAuthor()` y `deleteMessagesByUser()`
+- Creé `src/app/api/auth/delete/route.ts` con endpoint DELETE que recibe username y password
+- Actualicé `src/components/layout/ProfileSettings.tsx` con:
+  - Sección "Zona de Peligro" con botón rojo "Eliminar Mi Cuenta"
+  - Dialog de confirmación con aviso detallado de lo que se eliminará (prompts, mensajes, perfil)
+  - Campo de contraseña requerido para confirmar la eliminación
+  - Botones "Cancelar" y "Sí, Eliminar Mi Cuenta" con estados de carga
+  - Al eliminar exitosamente: toast de éxito, cierra dialogs, limpia sesión con clearProfile()
+- Añadido `DialogFooter` import y `Trash2` icon
+- Añadido `clearProfile` del ProfileContext para cerrar sesión tras eliminación
+- Verificación: 0 errores ESLint
+
+Stage Summary:
+- Eliminación de cuenta requiere contraseña de confirmación
+- Se elimina: usuario, todos sus prompts (públicos y privados), todos sus mensajes y conversaciones, foto de perfil
+- Mensaje de aviso claro y detallado sobre lo que se perderá
+- Acción irreversible con confirmación en dos pasos (botón + contraseña)
+- Tras eliminar, se cierra la sesión automáticamente
