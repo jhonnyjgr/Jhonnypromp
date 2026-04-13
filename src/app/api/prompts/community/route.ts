@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPublicPromptsWithAuthor } from "@/lib/store";
+import {
+  getPublicPromptsWithAuthor,
+  getPublicVipPromptsWithAuthor,
+  getPublicNonVipPromptsWithAuthor,
+} from "@/lib/store";
 import type { PromptCategory } from "@/types";
 
 export async function GET(request: NextRequest) {
@@ -8,8 +12,11 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get("category");
     const sort = searchParams.get("sort") ?? "newest";
     const search = searchParams.get("search") ?? "";
+    const vipOnly = searchParams.get("vipOnly") === "true";
 
-    let prompts = getPublicPromptsWithAuthor();
+    let prompts = vipOnly
+      ? getPublicVipPromptsWithAuthor()
+      : getPublicNonVipPromptsWithAuthor();
 
     // Filter by category
     if (category && category !== "All") {

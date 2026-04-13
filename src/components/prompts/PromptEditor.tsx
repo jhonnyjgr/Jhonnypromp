@@ -31,6 +31,7 @@ import {
   X,
   Eye,
   EyeOff,
+  Crown,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { PromptCategory } from "@/types";
@@ -43,12 +44,13 @@ interface PromptEditorProps {
 }
 
 export default function PromptEditor({ promptId }: PromptEditorProps) {
-  const { profileName } = useProfile();
+  const { profileName, isVip } = useProfile();
   const { navigate } = useNavigation();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState<PromptCategory>("Escritura Creativa");
   const [isPublic, setIsPublic] = useState(false);
+  const [isVipOnly, setIsVipOnly] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [imagePreview, setImagePreview] = useState("");
   const [loading, setLoading] = useState(false);
@@ -73,6 +75,7 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
             setContent(data.prompt.content);
             setCategory(data.prompt.category);
             setIsPublic(data.prompt.isPublic);
+            setIsVipOnly(data.prompt.isVipOnly ?? false);
             setImageUrl(data.prompt.imageUrl ?? "");
             if (data.prompt.imageUrl) setImagePreview(data.prompt.imageUrl);
           }
@@ -120,7 +123,8 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
         title: title.trim(),
         content: content.trim(),
         category,
-        isPublic,
+        isPublic: isPublic || isVipOnly,
+        isVipOnly,
         imageUrl: imageUrl.trim(),
       };
 
@@ -366,11 +370,38 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
                   </div>
                 </div>
                 <Switch
-                  checked={isPublic}
-                  onCheckedChange={setIsPublic}
-                  disabled={saving}
+                  checked={isPublic || isVipOnly}
+                  onCheckedChange={(checked) => {
+                    setIsPublic(checked);
+                    if (!checked) setIsVipOnly(false);
+                  }}
+                  disabled={saving || isVipOnly}
                 />
               </div>
+
+              {/* VIP-only toggle (only for VIP users) */}
+              {isVip && isPublic && (
+                <div className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-amber-500/10 to-amber-400/5 border border-amber-500/25">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
+                      <Crown className="w-4 h-4 text-white" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold flex items-center gap-1.5">
+                        Publicar en Zona VIP Premium
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Solo los usuarios VIP podran ver y copiar este prompt en la zona exclusiva
+                      </p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={isVipOnly}
+                    onCheckedChange={setIsVipOnly}
+                    disabled={saving}
+                  />
+                </div>
+              )}
             </CardContent>
 
             <CardFooter className="flex gap-3 px-6 pb-6">

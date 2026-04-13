@@ -76,19 +76,44 @@ export function createPrompt(
   return newPrompt;
 }
 
+export function getPublicVipPromptsWithAuthor(): PromptWithAuthor[] {
+  const prompts = getPrompts();
+  return prompts
+    .filter((p) => p.isPublic && p.isVipOnly)
+    .map((p) => ({
+      ...p,
+      authorUsername: p.authorName,
+    }));
+}
+
+export function getPublicNonVipPromptsWithAuthor(): PromptWithAuthor[] {
+  const prompts = getPrompts();
+  return prompts
+    .filter((p) => p.isPublic && !p.isVipOnly)
+    .map((p) => ({
+      ...p,
+      authorUsername: p.authorName,
+    }));
+}
+
 export function updatePrompt(
   id: string,
-  updates: Partial<Pick<Prompt, "title" | "content" | "category" | "isPublic" | "imageUrl">>
+  updates: Partial<Pick<Prompt, "title" | "content" | "category" | "isPublic" | "isVipOnly" | "imageUrl">>
 ): Prompt | null {
   const prompts = getPrompts();
   const index = prompts.findIndex((p) => p.id === id);
   if (index === -1) return null;
 
-  prompts[index] = {
+  const updatedPrompt: Prompt = {
     ...prompts[index],
     ...updates,
     updatedAt: new Date().toISOString(),
   };
+  // If VIP-only is toggled on, automatically make it public
+  if (updatedPrompt.isVipOnly) {
+    updatedPrompt.isPublic = true;
+  }
+  prompts[index] = updatedPrompt;
   writeJSON("prompts.json", { prompts });
   return prompts[index];
 }

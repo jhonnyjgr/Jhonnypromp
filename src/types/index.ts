@@ -5,6 +5,7 @@ export interface Prompt {
   content: string;
   category: PromptCategory;
   isPublic: boolean;
+  isVipOnly: boolean;
   imageUrl: string;
   copyCount: number;
   createdAt: string;

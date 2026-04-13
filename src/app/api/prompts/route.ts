@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { title, content, category, isPublic, imageUrl, authorName } = body;
+    const { title, content, category, isPublic, isVipOnly, imageUrl, authorName } = body;
 
     if (!title || !content || !category || !authorName) {
       return NextResponse.json(
@@ -56,12 +56,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // VIP-only prompts are always public
+    const finalIsPublic = isVipOnly ? true : (isPublic ?? false);
+
     const prompt = createPrompt({
       authorName,
       title,
       content,
       category: category as PromptCategory,
-      isPublic: isPublic ?? false,
+      isPublic: finalIsPublic,
+      isVipOnly: isVipOnly ?? false,
       imageUrl: imageUrl ?? "",
     });
 
