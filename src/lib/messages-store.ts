@@ -36,7 +36,7 @@ export function sendMessage(
     id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     fromUser: fromUser.toLowerCase(),
     toUser: toUser.toLowerCase(),
-    content: content.trim().slice(0, 1000),
+    content: content.trim().slice(0, 2000),
     read: false,
     createdAt: new Date().toISOString(),
   };

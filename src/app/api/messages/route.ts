@@ -63,9 +63,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (content.trim().length > 1000) {
+    if (content.trim().length > 2000) {
       return NextResponse.json(
-        { error: "El mensaje no puede tener más de 1000 caracteres" },
+        { error: "El mensaje no puede tener más de 2000 caracteres" },
         { status: 400 }
       );
     }

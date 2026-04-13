@@ -11,7 +11,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 
-import { motion, AnimatePresence } from "framer-motion";
 import {
   MessageSquare,
   Send,
@@ -19,6 +18,7 @@ import {
   ArrowLeft,
   Loader2,
   Circle,
+  ExternalLink,
 } from "lucide-react";
 
 interface Conversation {
@@ -47,6 +47,127 @@ interface UserInfo {
   profilePhotoUrl: string;
 }
 
+/* ── YouTube helpers ── */
+
+function extractYoutubeId(text: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+  ];
+  for (const p of patterns) {
+    const m = text.match(p);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+function isYoutubeLink(text: string): boolean {
+  return extractYoutubeId(text) !== null;
+}
+
+function isUrl(text: string): boolean {
+  return /^https?:\/\/.+\..+/.test(text);
+}
+
+function splitTextWithLinks(text: string): string[] {
+  return text.split(/(https?:\/\/[^\s<>"{}|\\^`\[\]]+)/g);
+}
+
+/* ── Rich message content renderer ── */
+
+function MessageContent({ text, isMine }: { text: string; isMine: boolean }) {
+  // If entire message is a YouTube URL, show embed
+  const ytId = extractYoutubeId(text);
+  if (ytId && text.trim().startsWith("http")) {
+    return (
+      <div className="flex flex-col gap-2">
+        <a
+          href={text}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-xs underline flex items-center gap-1 opacity-80 hover:opacity-100"
+        >
+          <ExternalLink className="w-3 h-3" />
+          YouTube
+        </a>
+        <div className="relative w-full rounded-lg overflow-hidden">
+          <iframe
+            src={`https://www.youtube.com/embed/${ytId}`}
+            className="w-full aspect-video rounded-lg"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            title="Video de YouTube"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // Check if message contains a YouTube URL among other text
+  const fullTextYtId = extractYoutubeId(text);
+  if (fullTextYtId && !text.trim().startsWith("http")) {
+    const parts = text.split(/(https?:\/\/[^\s<>"{}|\\^`\[\]]+)/g);
+    return (
+      <div className="flex flex-col gap-2">
+        {parts.map((part, i) => {
+          if (isYoutubeLink(part)) {
+            const id = extractYoutubeId(part)!;
+            return (
+              <div key={i} className="relative w-full rounded-lg overflow-hidden">
+                <iframe
+                  src={`https://www.youtube.com/embed/${id}`}
+                  className="w-full aspect-video rounded-lg"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  title="Video de YouTube"
+                />
+              </div>
+            );
+          }
+          if (isUrl(part)) {
+            return (
+              <a
+                key={i}
+                href={part}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 underline text-xs break-all hover:opacity-80"
+              >
+                {part.length > 50 ? part.slice(0, 50) + "..." : part}
+                <ExternalLink className="w-3 h-3 shrink-0" />
+              </a>
+            );
+          }
+          return <span key={i}>{part}</span>;
+        })}
+      </div>
+    );
+  }
+
+  // Regular text with clickable links
+  const parts = splitTextWithLinks(text);
+  return (
+    <p className="break-words">
+      {parts.map((part, i) => {
+        if (isUrl(part)) {
+          return (
+            <a
+              key={i}
+              href={part}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline inline-flex items-center gap-1 break-all hover:opacity-80"
+            >
+              {part.length > 50 ? part.slice(0, 50) + "..." : part}
+              <ExternalLink className="w-3 h-3 shrink-0" />
+            </a>
+          );
+        }
+        return <React.Fragment key={i}>{part}</React.Fragment>;
+      })}
+    </p>
+  );
+}
+
 export default function ChatPanel() {
   const { profileName, profilePhotoUrl } = useProfile();
   const [open, setOpen] = useState(false);
@@ -57,14 +178,24 @@ export default function ChatPanel() {
   const [newMessage, setNewMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [loadingConv, setLoadingConv] = useState(false);
-  const [loadingMsg, setLoadingMsg] = useState(false);
+  const [initialLoadMsg, setInitialLoadMsg] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [totalUnread, setTotalUnread] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const knownMsgIdsRef = useRef<Set<string>>(new Set());
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+
+  const isNearBottom = useCallback(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  }, []);
 
   const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (isNearBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, []);
 
   const fetchConversations = useCallback(async () => {
@@ -103,9 +234,10 @@ export default function ChatPanel() {
     }
   }, [profileName]);
 
-  const fetchMessages = useCallback(async (partner: string) => {
+  // Initial fetch with loading state
+  const fetchMessagesInitial = useCallback(async (partner: string) => {
     if (!profileName) return;
-    setLoadingMsg(true);
+    setInitialLoadMsg(true);
     try {
       const res = await fetch(
         `/api/messages?action=messages&username=${encodeURIComponent(profileName)}&partner=${encodeURIComponent(partner)}`
@@ -113,11 +245,33 @@ export default function ChatPanel() {
       if (res.ok) {
         const data = await res.json();
         setMessages(data.messages);
+        knownMsgIdsRef.current = new Set(data.messages.map((m: ChatMessage) => m.id));
       }
     } catch {
       // silently fail
     } finally {
-      setLoadingMsg(false);
+      setInitialLoadMsg(false);
+    }
+  }, [profileName]);
+
+  // Silent poll that only appends NEW messages
+  const fetchMessagesPoll = useCallback(async (partner: string) => {
+    if (!profileName) return;
+    try {
+      const res = await fetch(
+        `/api/messages?action=messages&username=${encodeURIComponent(profileName)}&partner=${encodeURIComponent(partner)}`
+      );
+      if (res.ok) {
+        const data: { messages: ChatMessage[] } = await res.json();
+        const known = knownMsgIdsRef.current;
+        const hasNew = data.messages.some((m) => !known.has(m.id));
+        if (hasNew) {
+          setMessages(data.messages);
+          knownMsgIdsRef.current = new Set(data.messages.map((m) => m.id));
+        }
+      }
+    } catch {
+      // silently fail
     }
   }, [profileName]);
 
@@ -136,7 +290,8 @@ export default function ChatPanel() {
       });
       if (res.ok) {
         setNewMessage("");
-        fetchMessages(selectedUser);
+        // Immediately fetch to get the saved message
+        await fetchMessagesPoll(selectedUser);
         fetchConversations();
       }
     } catch {
@@ -144,17 +299,19 @@ export default function ChatPanel() {
     } finally {
       setSending(false);
     }
-  }, [profileName, selectedUser, newMessage, sending, fetchMessages, fetchConversations]);
+  }, [profileName, selectedUser, newMessage, sending, fetchMessagesPoll, fetchConversations]);
 
   const openConversation = useCallback(async (partner: string) => {
     setSelectedUser(partner);
     setMessages([]);
-    await fetchMessages(partner);
-  }, [fetchMessages]);
+    knownMsgIdsRef.current = new Set();
+    await fetchMessagesInitial(partner);
+  }, [fetchMessagesInitial]);
 
   const goBack = useCallback(() => {
     setSelectedUser(null);
     setMessages([]);
+    knownMsgIdsRef.current = new Set();
     fetchConversations();
   }, [fetchConversations]);
 
@@ -168,30 +325,42 @@ export default function ChatPanel() {
     }
   }, [open, profileName, fetchConversations, fetchAllUsers]);
 
-  // Poll for new messages when panel is open
+  // Poll for new messages when panel is open — NO loading spinner, no re-animation
   useEffect(() => {
-    if (open && profileName) {
-      pollRef.current = setInterval(() => {
-        if (selectedUser) {
-          fetchMessages(selectedUser);
-        } else {
-          fetchConversations();
-        }
-      }, 3000);
-    }
-    return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
+    if (!open || !profileName) return;
+    const id = setInterval(() => {
+      if (selectedUser) {
+        fetchMessagesPoll(selectedUser);
+      } else {
+        fetchConversations();
+      }
+    }, 5000);
+    return () => clearInterval(id);
+  }, [open, profileName, selectedUser, fetchMessagesPoll, fetchConversations]);
+
+  // Track scroll position
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const handleScroll = () => {
+      isNearBottomRef.current = isNearBottom();
     };
-  }, [open, profileName, selectedUser, fetchMessages, fetchConversations]);
+    el.addEventListener("scroll", handleScroll, { passive: true });
+    return () => el.removeEventListener("scroll", handleScroll);
+  }, [selectedUser, isNearBottom]);
 
   // Scroll to bottom when messages change
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, scrollToBottom]);
+    // Use setTimeout to let the DOM render first
+    const timer = setTimeout(() => {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [messages.length]); // Only trigger on count changes, not every poll
 
-  // Also poll unread count in background
+  // Background unread count poll (only when panel is closed)
   useEffect(() => {
-    if (!profileName) return;
+    if (!profileName || open) return;
     const bgPoll = setInterval(() => {
       fetch("/api/messages?action=conversations&username=" + encodeURIComponent(profileName))
         .then((r) => r.json())
@@ -203,9 +372,9 @@ export default function ChatPanel() {
           setTotalUnread(total);
         })
         .catch(() => {});
-    }, 5000);
+    }, 8000);
     return () => clearInterval(bgPoll);
-  }, [profileName]);
+  }, [profileName, open]);
 
   const getUserPhoto = (username: string): string => {
     const user = allUsers.find((u) => u.username === username);
@@ -261,7 +430,7 @@ export default function ChatPanel() {
           /* Chat View */
           <div className="flex flex-col h-full">
             {/* Chat Header */}
-            <div className="flex items-center gap-3 p-4 border-b border-border/50">
+            <div className="flex items-center gap-3 p-4 border-b border-border/50 shrink-0">
               <Button
                 variant="ghost"
                 size="icon"
@@ -298,8 +467,11 @@ export default function ChatPanel() {
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
-              {loadingMsg ? (
+            <div
+              ref={scrollContainerRef}
+              className="flex-1 overflow-y-auto p-4 flex flex-col gap-3"
+            >
+              {initialLoadMsg ? (
                 <div className="flex-1 flex items-center justify-center">
                   <Loader2 className="w-6 h-6 animate-spin text-violet-500" />
                 </div>
@@ -314,46 +486,41 @@ export default function ChatPanel() {
                 </div>
               ) : (
                 <>
-                  <AnimatePresence>
-                    {messages.map((msg) => {
-                      const isMine = msg.fromUser === profileName?.toLowerCase();
-                      return (
-                        <motion.div
-                          key={msg.id}
-                          initial={{ opacity: 0, y: 5 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.15 }}
-                          className={`flex ${isMine ? "justify-end" : "justify-start"}`}
+                  {messages.map((msg) => {
+                    const isMine = msg.fromUser === profileName?.toLowerCase();
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`flex ${isMine ? "justify-end" : "justify-start"}`}
+                      >
+                        <div
+                          className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                            isMine
+                              ? "bg-violet-600 text-white rounded-br-md"
+                              : "bg-muted text-foreground rounded-bl-md"
+                          }`}
                         >
-                          <div
-                            className={`max-w-[75%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                          <MessageContent text={msg.content} isMine={isMine} />
+                          <p
+                            className={`text-[10px] mt-1 ${
                               isMine
-                                ? "bg-violet-600 text-white rounded-br-md"
-                                : "bg-muted text-foreground rounded-bl-md"
+                                ? "text-white/70"
+                                : "text-muted-foreground"
                             }`}
                           >
-                            <p className="break-words">{msg.content}</p>
-                            <p
-                              className={`text-[10px] mt-1 ${
-                                isMine
-                                  ? "text-white/70"
-                                  : "text-muted-foreground"
-                              }`}
-                            >
-                              {formatTime(msg.createdAt)}
-                            </p>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </AnimatePresence>
+                            {formatTime(msg.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
                   <div ref={messagesEndRef} />
                 </>
               )}
             </div>
 
             {/* Message Input */}
-            <div className="p-3 border-t border-border/50">
+            <div className="p-3 border-t border-border/50 shrink-0">
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -362,12 +529,12 @@ export default function ChatPanel() {
                 className="flex gap-2"
               >
                 <Input
-                  placeholder="Escribe un mensaje..."
+                  placeholder="Escribe un mensaje o pega un enlace..."
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   className="flex-1 rounded-full"
                   disabled={sending}
-                  maxLength={1000}
+                  maxLength={2000}
                 />
                 <Button
                   type="submit"
@@ -388,7 +555,7 @@ export default function ChatPanel() {
           /* Conversation List */
           <div className="flex flex-col h-full">
             {/* Header */}
-            <div className="p-4 border-b border-border/50">
+            <div className="p-4 border-b border-border/50 shrink-0">
               <h2 className="text-lg font-bold flex items-center gap-2">
                 <MessageSquare className="w-5 h-5 text-violet-500" />
                 Mensajes
