@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/context/ProfileContext";
 import { useNavigation } from "@/context/NavigationContext";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -19,35 +19,33 @@ import {
   Home,
   BookOpen,
   Users,
-  LogIn,
-  UserPlus,
-  LogOut,
   Moon,
   Sun,
   Sparkles,
+  User,
+  PenLine,
 } from "lucide-react";
 
 export default function Navbar() {
-  const { user, logout, loading } = useAuth();
+  const { profileName, clearProfile } = useProfile();
   const { currentPage, navigate } = useNavigation();
   const { theme, setTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
     { page: "home" as const, label: "Inicio", icon: Home },
-    ...(user
-      ? [
-          { page: "my-prompts" as const, label: "Mis Prompts", icon: BookOpen },
-          { page: "community" as const, label: "Comunidad", icon: Users },
-        ]
-      : [
-          { page: "community" as const, label: "Comunidad", icon: Users },
-        ]),
+    { page: "my-prompts" as const, label: "Mis Prompts", icon: BookOpen },
+    { page: "community" as const, label: "Comunidad", icon: Users },
   ];
 
   const handleNav = (page: typeof currentPage) => {
     navigate(page);
     setMobileOpen(false);
+  };
+
+  const handleClearProfile = () => {
+    clearProfile();
+    navigate("home");
   };
 
   return (
@@ -79,7 +77,7 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-1">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = currentPage === item.page;
+              const isActive = currentPage === item.page || (item.page === "my-prompts" && currentPage === "prompt-editor");
               return (
                 <button
                   key={item.page}
@@ -111,7 +109,8 @@ export default function Navbar() {
               <span className="sr-only">Cambiar tema</span>
             </Button>
 
-            {loading ? null : user ? (
+            {/* Profile dropdown */}
+            {profileName ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -120,52 +119,39 @@ export default function Navbar() {
                   >
                     <Avatar className="w-8 h-8 bg-gradient-to-br from-violet-500 to-amber-500">
                       <AvatarFallback className="text-white text-xs font-bold bg-gradient-to-br from-violet-500 to-amber-500">
-                        {user.username.slice(0, 2).toUpperCase()}
+                        {profileName.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <span className="hidden sm:inline text-sm font-medium">
-                      {user.username}
+                      {profileName}
                     </span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuItem
-                    onClick={() => handleNav("my-prompts")}
-                  >
+                  <DropdownMenuItem onClick={() => handleNav("my-prompts")}>
                     <BookOpen className="w-4 h-4 mr-2" />
                     Mis Prompts
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => handleNav("community")}
-                  >
+                  <DropdownMenuItem onClick={() => handleNav("community")}>
                     <Users className="w-4 h-4 mr-2" />
                     Comunidad
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout}>
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Cerrar sesión
+                  <DropdownMenuItem onClick={handleClearProfile}>
+                    <User className="w-4 h-4 mr-2" />
+                    Cambiar perfil
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <div className="hidden md:flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  onClick={() => handleNav("login")}
-                  className="text-sm"
-                >
-                  <LogIn className="w-4 h-4 mr-2" />
-                  Iniciar sesión
-                </Button>
-                <Button
-                  onClick={() => handleNav("register")}
-                  className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white text-sm shadow-md"
-                >
-                  <UserPlus className="w-4 h-4 mr-2" />
-                  Registrarse
-                </Button>
-              </div>
+              <Button
+                variant="ghost"
+                onClick={() => handleNav("my-prompts")}
+                className="text-sm"
+              >
+                <PenLine className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">Crear Prompt</span>
+              </Button>
             )}
 
             {/* Mobile menu */}
@@ -195,26 +181,6 @@ export default function Navbar() {
                       </button>
                     );
                   })}
-                  {!user && (
-                    <>
-                      <div className="border-t border-border pt-4">
-                        <button
-                          onClick={() => handleNav("login")}
-                          className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent w-full"
-                        >
-                          <LogIn className="w-5 h-5" />
-                          Iniciar sesión
-                        </button>
-                        <button
-                          onClick={() => handleNav("register")}
-                          className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-950/30 w-full mt-1"
-                        >
-                          <UserPlus className="w-5 h-5" />
-                          Registrarse
-                        </button>
-                      </div>
-                    </>
-                  )}
                 </div>
               </SheetContent>
             </Sheet>

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPromptById, updatePrompt, deletePrompt, getUserById } from "@/lib/store";
-import { getCurrentUser } from "@/lib/auth";
+import { getPromptById, updatePrompt, deletePrompt } from "@/lib/store";
 
 export async function GET(
   request: NextRequest,
@@ -16,11 +15,10 @@ export async function GET(
       );
     }
 
-    const author = getUserById(prompt.userId);
     return NextResponse.json({
       prompt: {
         ...prompt,
-        authorUsername: author?.username ?? "Desconocido",
+        authorUsername: prompt.authorName,
       },
     });
   } catch {
@@ -36,27 +34,12 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = getCurrentUser();
-    if (!user) {
-      return NextResponse.json(
-        { error: "Se requiere autenticación" },
-        { status: 401 }
-      );
-    }
-
     const { id } = await params;
     const existingPrompt = getPromptById(id);
     if (!existingPrompt) {
       return NextResponse.json(
         { error: "Prompt no encontrado" },
         { status: 404 }
-      );
-    }
-
-    if (existingPrompt.userId !== user.id) {
-      return NextResponse.json(
-        { error: "Solo puedes editar tus propios prompts" },
-        { status: 403 }
       );
     }
 
@@ -84,27 +67,12 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = getCurrentUser();
-    if (!user) {
-      return NextResponse.json(
-        { error: "Se requiere autenticación" },
-        { status: 401 }
-      );
-    }
-
     const { id } = await params;
     const existingPrompt = getPromptById(id);
     if (!existingPrompt) {
       return NextResponse.json(
         { error: "Prompt no encontrado" },
         { status: 404 }
-      );
-    }
-
-    if (existingPrompt.userId !== user.id) {
-      return NextResponse.json(
-        { error: "Solo puedes eliminar tus propios prompts" },
-        { status: 403 }
       );
     }
 

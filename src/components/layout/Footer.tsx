@@ -18,7 +18,7 @@ export default function Footer() {
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">
               Tu compañero todo el año para crear, guardar y compartir
-              prompts poderosos con el mundo.
+              prompts poderosos con el mundo. Sin registros ni contraseñas.
             </p>
           </div>
 
@@ -40,7 +40,7 @@ export default function Footer() {
           <div className="flex flex-col gap-2">
             <h4 className="text-sm font-semibold text-foreground">Acerca de</h4>
             <p className="text-sm text-muted-foreground">
-              Construido para ingenieros de prompts, entusiastas de IA y
+              Construido para creadores de prompts, entusiastas de IA y
               profesionales creativos.
             </p>
             <p className="text-sm text-muted-foreground">

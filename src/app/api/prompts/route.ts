@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  getPromptsByUserId,
+  getPromptsByAuthor,
   getPromptsWithAuthor,
   createPrompt,
 } from "@/lib/store";
-import { getCurrentUser } from "@/lib/auth";
 import type { PromptCategory } from "@/types";
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
+    const author = searchParams.get("author");
 
-    if (userId) {
-      const prompts = getPromptsByUserId(userId);
+    if (author) {
+      const prompts = getPromptsByAuthor(author);
       return NextResponse.json({ prompts });
     }
 
@@ -29,20 +28,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = getCurrentUser();
-    if (!user) {
-      return NextResponse.json(
-        { error: "Se requiere autenticación" },
-        { status: 401 }
-      );
-    }
-
     const body = await request.json();
-    const { title, content, category, isPublic } = body;
+    const { title, content, category, isPublic, authorName } = body;
 
-    if (!title || !content || !category) {
+    if (!title || !content || !category || !authorName) {
       return NextResponse.json(
-        { error: "El título, contenido y categoría son obligatorios" },
+        { error: "El título, contenido, categoría y nombre de autor son obligatorios" },
         { status: 400 }
       );
     }
@@ -54,7 +45,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const validCategories: string[] = ["Escritura Creativa", "Programación", "Negocios", "Educación", "Gaming", "Marketing", "IA y ML", "Contenido", "Otros"];
+    const validCategories: string[] = [
+      "Escritura Creativa", "Programación", "Negocios", "Educación",
+      "Gaming", "Marketing", "IA y ML", "Contenido", "Otros",
+    ];
     if (!validCategories.includes(category)) {
       return NextResponse.json(
         { error: "Categoría inválida" },
@@ -63,7 +57,7 @@ export async function POST(request: NextRequest) {
     }
 
     const prompt = createPrompt({
-      userId: user.id,
+      authorName,
       title,
       content,
       category: category as PromptCategory,

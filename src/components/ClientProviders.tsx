@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { AuthProvider } from "@/context/AuthContext";
+import { ProfileProvider } from "@/context/ProfileContext";
 import { NavigationProvider } from "@/context/NavigationContext";
 
 export default function ClientProviders({
@@ -10,8 +10,8 @@ export default function ClientProviders({
   children: React.ReactNode;
 }) {
   return (
-    <AuthProvider>
+    <ProfileProvider>
       <NavigationProvider>{children}</NavigationProvider>
-    </AuthProvider>
+    </ProfileProvider>
   );
 }

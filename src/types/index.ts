@@ -1,14 +1,6 @@
-export interface User {
-  id: string;
-  username: string;
-  email: string;
-  password: string;
-  createdAt: string;
-}
-
 export interface Prompt {
   id: string;
-  userId: string;
+  authorName: string;
   title: string;
   content: string;
   category: PromptCategory;
@@ -35,16 +27,10 @@ export interface PromptWithAuthor extends Prompt {
 
 export type PageView =
   | "home"
-  | "login"
-  | "register"
   | "my-prompts"
   | "community"
-  | "prompt-editor";
-
-export interface AppState {
-  currentPage: PageView;
-  editingPromptId: string | null;
-}
+  | "prompt-editor"
+  | "profile";
 
 export const CATEGORIES: { value: PromptCategory; emoji: string; label: string }[] = [
   { value: "Escritura Creativa", emoji: "🎨", label: "Escritura Creativa" },

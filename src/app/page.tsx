@@ -2,13 +2,11 @@
 
 import React from "react";
 import { useNavigation } from "@/context/NavigationContext";
-import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/context/ProfileContext";
 import { AnimatePresence, motion } from "framer-motion";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import HomePage from "@/components/home/HomePage";
-import LoginForm from "@/components/auth/LoginForm";
-import RegisterForm from "@/components/auth/RegisterForm";
 import MyPromptsPage from "@/components/prompts/MyPromptsPage";
 import CommunityFeed from "@/components/prompts/CommunityFeed";
 import { Loader2 } from "lucide-react";
@@ -21,9 +19,9 @@ const pageVariants = {
 
 export default function MainPage() {
   const { currentPage } = useNavigation();
-  const { loading } = useAuth();
+  const { mounted } = useProfile();
 
-  if (loading) {
+  if (!mounted) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -38,15 +36,13 @@ export default function MainPage() {
     switch (currentPage) {
       case "home":
         return <HomePage />;
-      case "login":
-        return <LoginForm />;
-      case "register":
-        return <RegisterForm />;
       case "my-prompts":
         return <MyPromptsPage />;
       case "community":
         return <CommunityFeed />;
       case "prompt-editor":
+        return <MyPromptsPage />;
+      case "profile":
         return <MyPromptsPage />;
       default:
         return <HomePage />;

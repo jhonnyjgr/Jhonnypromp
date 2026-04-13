@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useNavigation } from "@/context/NavigationContext";
-import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/context/ProfileContext";
 import HeroSection from "./HeroSection";
 import FeaturesSection from "./FeaturesSection";
 import StatsSection from "./StatsSection";
@@ -17,10 +17,8 @@ import { getCategoryEmoji } from "@/types";
 
 export default function HomePage() {
   const { navigate } = useNavigation();
-  const { user } = useAuth();
-  const [trendingPrompts, setTrendingPrompts] = useState<PromptWithAuthor[]>(
-    []
-  );
+  const { profileName } = useProfile();
+  const [trendingPrompts, setTrendingPrompts] = useState<PromptWithAuthor[]>([]);
 
   useEffect(() => {
     fetch("/api/prompts/community?sort=popular")
@@ -152,28 +150,25 @@ export default function HomePage() {
               <span className="gradient-text">prompts</span>?
             </h2>
             <p className="text-lg text-muted-foreground mb-8">
-              Únete a Jhonny Prompt 365 hoy y comienza a construir tu biblioteca
-              personal de prompts. Es gratis para empezar.
+              {profileName ? (
+                <>
+                  Empieza a crear y compartir tus prompts, <span className="font-semibold">{profileName}</span>.
+                </>
+              ) : (
+                <>
+                  Solo ingresa tu nombre y listo. Sin registros, sin contraseñas.
+                  Comienza a crear prompts al instante.
+                </>
+              )}
             </p>
-            {user ? (
-              <Button
-                onClick={() => navigate("my-prompts")}
-                size="lg"
-                className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
-              >
-                Ir a Mis Prompts
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            ) : (
-              <Button
-                onClick={() => navigate("register")}
-                size="lg"
-                className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
-              >
-                Crear Cuenta Gratis
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            )}
+            <Button
+              onClick={() => navigate("my-prompts")}
+              size="lg"
+              className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
+            >
+              {profileName ? "Ir a Mis Prompts" : "Comenzar Ahora"}
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
           </motion.div>
         </div>
       </section>

@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/context/ProfileContext";
 import { useNavigation } from "@/context/NavigationContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -14,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Search, Filter, FileText } from "lucide-react";
+import { Plus, Search, Filter, FileText, User, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import PromptCard from "./PromptCard";
 import PromptEditor from "./PromptEditor";
@@ -22,18 +24,20 @@ import type { PromptWithAuthor } from "@/types";
 import { CATEGORIES } from "@/types";
 
 export default function MyPromptsPage() {
-  const { user, loading: authLoading } = useAuth();
-  const { navigate, editingPromptId } = useNavigation();
+  const { profileName, setProfileName } = useProfile();
+  const { editingPromptId } = useNavigation();
   const [prompts, setPrompts] = useState<PromptWithAuthor[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
+  const [setupName, setSetupName] = useState("");
+  const [setupLoading, setSetupLoading] = useState(false);
 
   const fetchPrompts = useCallback(async () => {
-    if (!user) return;
+    if (!profileName) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/prompts?userId=${user.id}`);
+      const res = await fetch(`/api/prompts?author=${encodeURIComponent(profileName)}`);
       if (res.ok) {
         const data = await res.json();
         setPrompts(data.prompts);
@@ -43,12 +47,23 @@ export default function MyPromptsPage() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [profileName]);
 
   useEffect(() => {
     if (editingPromptId) return;
     fetchPrompts();
   }, [fetchPrompts, editingPromptId]);
+
+  const handleSetupProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!setupName.trim()) return;
+    setSetupLoading(true);
+    setTimeout(() => {
+      setProfileName(setupName.trim());
+      setSetupLoading(false);
+      toast.success(`¡Hola, ${setupName.trim()}! Ya puedes crear tus prompts.`);
+    }, 400);
+  };
 
   const handleDelete = async (id: string) => {
     try {
@@ -64,6 +79,8 @@ export default function MyPromptsPage() {
     }
   };
 
+  const { navigate } = useNavigation();
+
   const handleEdit = (id: string) => {
     navigate("prompt-editor", id);
   };
@@ -78,11 +95,73 @@ export default function MyPromptsPage() {
     return matchSearch && matchCategory;
   });
 
-  if (editingPromptId || (!user && !authLoading)) {
+  // If in editor mode
+  if (editingPromptId) {
     return <PromptEditor promptId={editingPromptId} />;
   }
 
-  if (!user && authLoading) {
+  // Profile setup screen
+  if (!profileName) {
+    return (
+      <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 py-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md"
+        >
+          <div className="text-center mb-8">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-600 to-amber-500 flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <User className="w-7 h-7 text-white" />
+            </div>
+            <h1 className="text-2xl font-bold">¿Cómo te llamas?</h1>
+            <p className="text-muted-foreground mt-1">
+              Ingresa tu nombre para que se identifique el autor de tus prompts
+            </p>
+          </div>
+
+          <form onSubmit={handleSetupProfile} className="space-y-4">
+            <div className="rounded-xl border border-border/50 bg-card p-6 shadow-lg space-y-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="profileName">Tu nombre de perfil</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    id="profileName"
+                    type="text"
+                    placeholder="Ej: Jhonny"
+                    value={setupName}
+                    onChange={(e) => setSetupName(e.target.value)}
+                    className="pl-10 text-base"
+                    disabled={setupLoading}
+                    autoFocus
+                  />
+                </div>
+              </div>
+              <Button
+                type="submit"
+                disabled={!setupName.trim() || setupLoading}
+                className="w-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-md"
+              >
+                {setupLoading ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <User className="w-4 h-4 mr-2" />
+                )}
+                Comenzar
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground text-center">
+              No necesitas registrarte ni contraseña. Solo un nombre para firmar tus prompts.
+            </p>
+          </form>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Loading
+  if (loading) {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Skeleton className="h-10 w-48 mb-6" />
@@ -107,8 +186,10 @@ export default function MyPromptsPage() {
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold">Mis Prompts</h1>
             <p className="text-muted-foreground mt-1">
-              {prompts.length} prompt{prompts.length !== 1 ? "s" : ""} en tu
-              colección
+              {prompts.length} prompt{prompts.length !== 1 ? "s" : ""} de{" "}
+              <Badge variant="secondary" className="text-xs align-middle">
+                {profileName}
+              </Badge>
             </p>
           </div>
           <Button
@@ -150,13 +231,7 @@ export default function MyPromptsPage() {
         )}
 
         {/* Prompt Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-48 rounded-xl" />
-            ))}
-          </div>
-        ) : filteredPrompts.length > 0 ? (
+        {filteredPrompts.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <AnimatePresence mode="popLayout">
               {filteredPrompts.map((prompt) => (

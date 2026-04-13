@@ -3,14 +3,14 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { useNavigation } from "@/context/NavigationContext";
-import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/context/ProfileContext";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { Sparkles, ArrowRight, Users, BookOpen } from "lucide-react";
 
 export default function HeroSection() {
   const { navigate } = useNavigation();
-  const { user } = useAuth();
+  const { profileName } = useProfile();
 
   return (
     <section className="relative overflow-hidden">
@@ -55,51 +55,32 @@ export default function HeroSection() {
               Jhonny Prompt 365 es tu plataforma todo en uno para gestionar prompts de IA.
               Construye tu biblioteca personal, descubre los favoritos de la comunidad
               y nunca pierdas un buen prompt otra vez.
+              <br />
+              <span className="text-sm font-medium text-violet-600 dark:text-violet-400">
+                Sin registros. Sin contraseñas. Solo escribe tu nombre y listo.
+              </span>
             </p>
 
             {/* CTAs */}
             <div className="flex flex-wrap gap-3 pt-2">
-              {user ? (
-                <>
-                  <Button
-                    onClick={() => navigate("my-prompts")}
-                    size="lg"
-                    className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
-                  >
-                    <BookOpen className="w-4 h-4 mr-2" />
-                    Mis Prompts
-                  </Button>
-                  <Button
-                    onClick={() => navigate("community")}
-                    variant="outline"
-                    size="lg"
-                    className="border-violet-300 dark:border-violet-700"
-                  >
-                    <Users className="w-4 h-4 mr-2" />
-                    Ver Comunidad
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    onClick={() => navigate("register")}
-                    size="lg"
-                    className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
-                  >
-                    Comenzar Gratis
-                    <ArrowRight className="w-4 h-4 ml-2" />
-                  </Button>
-                  <Button
-                    onClick={() => navigate("community")}
-                    variant="outline"
-                    size="lg"
-                    className="border-violet-300 dark:border-violet-700"
-                  >
-                    <Users className="w-4 h-4 mr-2" />
-                    Ver Comunidad
-                  </Button>
-                </>
-              )}
+              <Button
+                onClick={() => navigate("my-prompts")}
+                size="lg"
+                className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-lg shadow-violet-500/25"
+              >
+                <BookOpen className="w-4 h-4 mr-2" />
+                {profileName ? "Mis Prompts" : "Comenzar Gratis"}
+                <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+              <Button
+                onClick={() => navigate("community")}
+                variant="outline"
+                size="lg"
+                className="border-violet-300 dark:border-violet-700"
+              >
+                <Users className="w-4 h-4 mr-2" />
+                Ver Comunidad
+              </Button>
             </div>
           </motion.div>
 

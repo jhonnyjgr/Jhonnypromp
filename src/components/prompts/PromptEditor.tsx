@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/context/ProfileContext";
 import { useNavigation } from "@/context/NavigationContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +37,7 @@ interface PromptEditorProps {
 }
 
 export default function PromptEditor({ promptId }: PromptEditorProps) {
-  const { user } = useAuth();
+  const { profileName } = useProfile();
   const { navigate } = useNavigation();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -86,15 +86,22 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
       const url = promptId ? `/api/prompts/${promptId}` : "/api/prompts";
       const method = promptId ? "PUT" : "POST";
 
+      const body: Record<string, unknown> = {
+        title: title.trim(),
+        content: content.trim(),
+        category,
+        isPublic,
+      };
+
+      // For new prompts, include authorName
+      if (!promptId) {
+        body.authorName = profileName;
+      }
+
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: title.trim(),
-          content: content.trim(),
-          category,
-          isPublic,
-        }),
+        body: JSON.stringify(body),
       });
 
       if (res.ok) {
@@ -110,16 +117,6 @@ export default function PromptEditor({ promptId }: PromptEditorProps) {
       setSaving(false);
     }
   };
-
-  if (!user) {
-    return (
-      <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center">
-        <p className="text-muted-foreground">
-          Inicia sesión para gestionar tus prompts.
-        </p>
-      </div>
-    );
-  }
 
   if (loading) {
     return (

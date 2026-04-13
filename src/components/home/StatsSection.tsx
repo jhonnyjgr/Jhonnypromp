@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Users, FileText, Globe, Copy } from "lucide-react";
 
 interface Stats {
-  totalUsers: number;
+  totalAuthors: number;
   totalPrompts: number;
   communityPrompts: number;
   totalCopies: number;
@@ -23,36 +23,28 @@ export default function StatsSection() {
 
   const statItems = [
     {
-      label: "Usuarios Activos",
-      value: stats?.totalUsers ?? 0,
+      label: "Autores Activos",
+      value: stats?.totalAuthors ?? 0,
       icon: Users,
       suffix: "+",
-      color: "text-violet-600 dark:text-violet-400",
-      bg: "bg-violet-100 dark:bg-violet-950/50",
     },
     {
       label: "Total de Prompts",
       value: stats?.totalPrompts ?? 0,
       icon: FileText,
       suffix: "+",
-      color: "text-amber-600 dark:text-amber-400",
-      bg: "bg-amber-100 dark:bg-amber-950/50",
     },
     {
       label: "Prompts Comunitarios",
       value: stats?.communityPrompts ?? 0,
       icon: Globe,
       suffix: "+",
-      color: "text-emerald-600 dark:text-emerald-400",
-      bg: "bg-emerald-100 dark:bg-emerald-950/50",
     },
     {
       label: "Veces Copiados",
       value: stats?.totalCopies ?? 0,
       icon: Copy,
       suffix: "+",
-      color: "text-rose-600 dark:text-rose-400",
-      bg: "bg-rose-100 dark:bg-rose-950/50",
     },
   ];
 
@@ -71,7 +63,7 @@ export default function StatsSection() {
               Creciendo Cada Día
             </h2>
             <p className="text-violet-200 text-sm sm:text-base">
-              Únete a nuestra comunidad de entusiastas de los prompts
+              Únete a nuestra comunidad de creadores de prompts
             </p>
           </motion.div>
 
