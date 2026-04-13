@@ -21,6 +21,7 @@ export type PromptCategory =
   | "IA y ML"
   | "Contenido"
   | "Videos Tutoriales"
+  | "Pagina Web"
   | "Otros";
 
 export interface PromptWithAuthor extends Prompt {
@@ -44,6 +45,7 @@ export const CATEGORIES: { value: PromptCategory; emoji: string; label: string }
   { value: "IA y ML", emoji: "🧠", label: "IA y ML" },
   { value: "Contenido", emoji: "✍️", label: "Contenido" },
   { value: "Videos Tutoriales", emoji: "🎬", label: "Videos Tutoriales" },
+  { value: "Pagina Web", emoji: "🌐", label: "Pagina Web" },
   { value: "Otros", emoji: "🔧", label: "Otros" },
 ];
 
