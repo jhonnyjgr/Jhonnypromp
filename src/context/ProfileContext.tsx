@@ -10,6 +10,8 @@ interface ProfileContextType {
   isVip: boolean;
   canEditCommunity: boolean;
   canEditVipZone: boolean;
+  vipExpiryDate: string;
+  vipRemainingDays: number;
   setProfileName: (name: string) => void;
   clearProfile: () => void;
   login: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
@@ -29,6 +31,8 @@ const PHOTO_KEY = "jp365_photo";
 const VIP_KEY = "jp365_vip";
 const EDIT_COMMUNITY_KEY = "jp365_edit_community";
 const EDIT_VIP_ZONE_KEY = "jp365_edit_vip_zone";
+const VIP_EXPIRY_KEY = "jp365_vip_expiry";
+const VIP_REMAINING_KEY = "jp365_vip_remaining";
 
 function getProfileFromStorage(): string | null {
   if (typeof window === "undefined") return null;
@@ -60,6 +64,17 @@ function getEditVipZoneFromStorage(): boolean {
   return localStorage.getItem(EDIT_VIP_ZONE_KEY) === "true";
 }
 
+function getVipExpiryFromStorage(): string {
+  if (typeof window === "undefined") return "";
+  return localStorage.getItem(VIP_EXPIRY_KEY) ?? "";
+}
+
+function getVipRemainingFromStorage(): number {
+  if (typeof window === "undefined") return 0;
+  const val = localStorage.getItem(VIP_REMAINING_KEY);
+  return val ? parseInt(val, 10) : 0;
+}
+
 function subscribeToStorage(callback: () => void) {
   window.addEventListener("storage", callback);
   return () => window.removeEventListener("storage", callback);
@@ -77,6 +92,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const isVip = useSyncExternalStore(subscribeToStorage, getVipFromStorage, () => false);
   const canEditCommunity = useSyncExternalStore(subscribeToStorage, getEditCommunityFromStorage, () => false);
   const canEditVipZone = useSyncExternalStore(subscribeToStorage, getEditVipZoneFromStorage, () => false);
+  const vipExpiryDate = useSyncExternalStore(subscribeToStorage, getVipExpiryFromStorage, () => "");
+  const vipRemainingDays = useSyncExternalStore(subscribeToStorage, getVipRemainingFromStorage, () => 0);
 
   const [, forceUpdate] = useState(0);
 
@@ -88,6 +105,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new StorageEvent("storage", { key: VIP_KEY }));
     window.dispatchEvent(new StorageEvent("storage", { key: EDIT_COMMUNITY_KEY }));
     window.dispatchEvent(new StorageEvent("storage", { key: EDIT_VIP_ZONE_KEY }));
+    window.dispatchEvent(new StorageEvent("storage", { key: VIP_EXPIRY_KEY }));
+    window.dispatchEvent(new StorageEvent("storage", { key: VIP_REMAINING_KEY }));
   }, []);
 
   const persistLogin = useCallback((name: string) => {
@@ -126,6 +145,17 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           localStorage.setItem(EDIT_VIP_ZONE_KEY, "true");
         } else {
           localStorage.removeItem(EDIT_VIP_ZONE_KEY);
+        }
+        // Restore VIP expiry from server
+        if (data.vipExpiryDate) {
+          localStorage.setItem(VIP_EXPIRY_KEY, data.vipExpiryDate);
+        } else {
+          localStorage.removeItem(VIP_EXPIRY_KEY);
+        }
+        if (data.vipRemainingDays !== undefined) {
+          localStorage.setItem(VIP_REMAINING_KEY, String(data.vipRemainingDays));
+        } else {
+          localStorage.removeItem(VIP_REMAINING_KEY);
         }
         triggerUpdate();
         return { success: true };
@@ -217,12 +247,14 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem(VIP_KEY);
     localStorage.removeItem(EDIT_COMMUNITY_KEY);
     localStorage.removeItem(EDIT_VIP_ZONE_KEY);
+    localStorage.removeItem(VIP_EXPIRY_KEY);
+    localStorage.removeItem(VIP_REMAINING_KEY);
     triggerUpdate();
   }, [triggerUpdate]);
 
   return (
     <ProfileContext.Provider
-      value={{ profileName, mounted, isLoggedIn, profilePhotoUrl, isVip, canEditCommunity, canEditVipZone, setProfileName, clearProfile, login, register, updateProfile, setVip }}
+      value={{ profileName, mounted, isLoggedIn, profilePhotoUrl, isVip, canEditCommunity, canEditVipZone, vipExpiryDate, vipRemainingDays, setProfileName, clearProfile, login, register, updateProfile, setVip }}
     >
       {children}
     </ProfileContext.Provider>

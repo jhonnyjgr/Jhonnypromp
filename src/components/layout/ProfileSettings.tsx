@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
 import { useProfile } from "@/context/ProfileContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +31,7 @@ import {
   Users,
   Pencil,
   Gem,
+  Clock,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -42,6 +43,8 @@ interface VipUser {
   isVip: boolean;
   canEditCommunity: boolean;
   canEditVipZone: boolean;
+  vipExpiryDate: string;
+  vipRemainingDays: number;
   createdAt: string;
 }
 
@@ -95,6 +98,9 @@ export default function ProfileSettings({
   const [editingNewPassword, setEditingNewPassword] = useState("");
   const [adminActionLoading, setAdminActionLoading] = useState(false);
   const [deleteUserConfirm, setDeleteUserConfirm] = useState<string | null>(null);
+  // VIP Duration state
+  const [editingVipDays, setEditingVipDays] = useState<string | null>(null);
+  const [vipDaysInput, setVipDaysInput] = useState("");
 
   const handleUsernameChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,6 +254,8 @@ export default function ProfileSettings({
     setEditingPhoto(null);
     setEditingPassword(null);
     setDeleteUserConfirm(null);
+    setEditingVipDays(null);
+    setVipDaysInput("");
   };
 
   const handleVipClose = () => {
@@ -338,11 +346,45 @@ export default function ProfileSettings({
         body: JSON.stringify({ action: "setVip", isVip: !currentVip }),
       });
       if (res.ok) {
-        toast.success(currentVip ? `Emblema VIP quitado a "${username}"` : `Emblema VIP otorgado a "${username}"`);
+        toast.success(currentVip ? `VIP quitado a "${username}"` : `VIP permanente otorgado a "${username}"`);
         await loadVipUsers();
       } else {
         const data = await res.json();
         toast.error(data.error ?? "Error al cambiar estado VIP");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+    setAdminActionLoading(false);
+  };
+
+  const handleSetVipDuration = async (username: string) => {
+    const days = parseInt(vipDaysInput, 10);
+    if (!days || days < 1) {
+      toast.error("Ingresa un numero de dias valido (minimo 1)");
+      return;
+    }
+    if (days > 3650) {
+      toast.error("Maximo 3650 dias (10 anos)");
+      return;
+    }
+    setAdminActionLoading(true);
+    try {
+      const res = await fetch(`/api/auth/vip/users/${encodeURIComponent(username)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setVipDuration", days }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const expiryDate = data.expiryDate ? new Date(data.expiryDate).toLocaleDateString("es-DO") : "";
+        toast.success(`VIP otorgado a "${username}" por ${days} dia${days > 1 ? "s" : ""}. Expira: ${expiryDate}`);
+        setEditingVipDays(null);
+        setVipDaysInput("");
+        await loadVipUsers();
+      } else {
+        const data = await res.json();
+        toast.error(data.error ?? "Error al otorgar VIP");
       }
     } catch {
       toast.error("Error de red");
@@ -881,6 +923,21 @@ export default function ProfileSettings({
                           <p className="text-[11px] text-muted-foreground">
                             Clave: <span className="font-mono font-medium text-foreground">{user.plainPassword || "****"}</span>
                           </p>
+                          {/* VIP expiry info */}
+                          {user.isVip && user.vipExpiryDate && (
+                            <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                              <Clock className="w-2.5 h-2.5" />
+                              {user.vipRemainingDays > 0
+                                ? `${user.vipRemainingDays} dia${user.vipRemainingDays > 1 ? "s" : ""} restante${user.vipRemainingDays > 1 ? "s" : ""} (expira: ${new Date(user.vipExpiryDate).toLocaleDateString("es-DO")})`
+                                : "Expirado"}
+                            </p>
+                          )}
+                          {user.isVip && !user.vipExpiryDate && (
+                            <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1">
+                              <Crown className="w-2.5 h-2.5" />
+                              VIP permanente (sin fecha de expiracion)
+                            </p>
+                          )}
                           {/* Permissions badges */}
                           <div className="flex items-center gap-1.5 mt-0.5">
                             {user.canEditCommunity && (
@@ -903,17 +960,33 @@ export default function ProfileSettings({
 
                         {/* Actions */}
                         <div className="flex items-center gap-1 shrink-0">
-                          {/* Toggle VIP Badge */}
+                          {/* Set VIP Duration */}
                           <Button
                             variant="ghost"
                             size="icon"
-                            className={`h-7 w-7 ${user.isVip ? "text-amber-500 hover:text-amber-600" : "text-muted-foreground hover:text-amber-500"}`}
-                            onClick={() => handleToggleVip(user.username, user.isVip)}
-                            title={user.isVip ? "Quitar emblema VIP" : "Otorgar emblema VIP"}
+                            className="h-7 w-7 text-amber-500 hover:text-amber-600"
+                            onClick={() => {
+                              setEditingVipDays(user.username);
+                              setVipDaysInput(user.isVip && user.vipExpiryDate ? String(user.vipRemainingDays) : "30");
+                            }}
+                            title="Asignar duracion VIP"
                             disabled={adminActionLoading}
                           >
-                            <Crown className="w-3.5 h-3.5" />
+                            <Clock className="w-3.5 h-3.5" />
                           </Button>
+                          {/* Remove VIP (only if VIP) */}
+                          {user.isVip && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-destructive hover:text-destructive"
+                              onClick={() => handleToggleVip(user.username, true)}
+                              title="Quitar VIP"
+                              disabled={adminActionLoading}
+                            >
+                              <Crown className="w-3.5 h-3.5" />
+                            </Button>
+                          )}
                           {/* Toggle Edit Community Permission */}
                           <Button
                             variant="ghost"
@@ -971,6 +1044,70 @@ export default function ProfileSettings({
                           </Button>
                         </div>
                       </div>
+
+                      {/* Inline: Set VIP Duration */}
+                      {editingVipDays === user.username && (
+                        <div className="mt-2 pt-2 border-t border-amber-300/30 bg-amber-50/50 dark:bg-amber-950/10 rounded-lg p-2 flex flex-col gap-2">
+                          <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1">
+                            <Clock className="w-2.5 h-2.5" />
+                            {user.isVip
+                              ? `Renovar/Modificar VIP para "${user.username}"`
+                              : `Activar VIP para "${user.username}"`
+                            }
+                          </p>
+                          <div className="flex gap-2 items-center">
+                            <div className="flex items-center gap-1">
+                              <Input
+                                type="number"
+                                min="1"
+                                max="3650"
+                                placeholder="Dias"
+                                value={vipDaysInput}
+                                onChange={(e) => setVipDaysInput(e.target.value)}
+                                className="text-xs h-8 w-20"
+                                disabled={adminActionLoading}
+                              />
+                              <span className="text-[11px] text-muted-foreground whitespace-nowrap">dias</span>
+                            </div>
+                            <div className="flex gap-1 ml-auto">
+                              <Button
+                                size="sm"
+                                className="h-8 text-xs bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-600 hover:to-yellow-500 text-black font-semibold"
+                                onClick={() => handleSetVipDuration(user.username)}
+                                disabled={adminActionLoading || !vipDaysInput || parseInt(vipDaysInput, 10) < 1}
+                              >
+                                <Check className="w-3 h-3 mr-1" />
+                                Activar
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 text-xs"
+                                onClick={() => { setEditingVipDays(null); setVipDaysInput(""); }}
+                              >
+                                X
+                              </Button>
+                            </div>
+                          </div>
+                          {/* Quick-select buttons */}
+                          <div className="flex gap-1 flex-wrap">
+                            {[1, 7, 15, 30, 60, 90, 180, 365].map((d) => (
+                              <button
+                                key={d}
+                                type="button"
+                                onClick={() => setVipDaysInput(String(d))}
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-medium border transition-colors ${
+                                  vipDaysInput === String(d)
+                                    ? "bg-amber-500 text-white border-amber-500"
+                                    : "bg-background text-muted-foreground border-border hover:border-amber-400 hover:text-amber-600"
+                                }`}
+                              >
+                                {d}d
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       {/* Inline: Set Photo */}
                       {editingPhoto === user.username && (

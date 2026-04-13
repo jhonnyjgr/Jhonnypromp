@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateUser, getUserByUsername } from "@/lib/users-store";
+import { authenticateUser, getUserByUsername, checkAndExpireVip, getVipRemainingDays } from "@/lib/users-store";
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,12 +22,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Check VIP expiry before returning data
+    const expired = checkAndExpireVip(result.username!);
+
     // Fetch user data to return photo and VIP status
     const user = getUserByUsername(result.username!);
     const profilePhotoUrl = user?.profilePhotoUrl ?? "";
     const isVip = user?.isVip ?? false;
     const canEditCommunity = user?.canEditCommunity ?? false;
     const canEditVipZone = user?.canEditVipZone ?? false;
+    const vipExpiryDate = user?.vipExpiryDate ?? "";
+    const vipRemainingDays = getVipRemainingDays(result.username!);
 
     return NextResponse.json({
       message: "Inicio de sesión exitoso",
@@ -36,6 +41,9 @@ export async function POST(request: NextRequest) {
       isVip,
       canEditCommunity,
       canEditVipZone,
+      vipExpiryDate,
+      vipRemainingDays,
+      vipExpired: expired,
     });
   } catch {
     return NextResponse.json(

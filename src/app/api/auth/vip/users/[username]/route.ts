@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminDeleteUser, adminSetPhoto, adminSetPassword, setUserVip, setUserEditPermissions } from "@/lib/users-store";
+import { adminDeleteUser, adminSetPhoto, adminSetPassword, setUserVip, setUserEditPermissions, setUserVipWithDuration, getVipRemainingDays } from "@/lib/users-store";
 
 export async function DELETE(
   request: NextRequest,
@@ -56,6 +56,20 @@ export async function PUT(
         return NextResponse.json({ error: result.error }, { status: 400 });
       }
       return NextResponse.json({ success: true });
+    }
+
+    if (action === "setVipDuration") {
+      const days = body.days as number;
+      const result = setUserVipWithDuration(username, days);
+      if (!result.success) {
+        return NextResponse.json({ error: result.error }, { status: 400 });
+      }
+      return NextResponse.json({ success: true, expiryDate: result.expiryDate });
+    }
+
+    if (action === "getVipRemaining") {
+      const remaining = getVipRemainingDays(username);
+      return NextResponse.json({ success: true, remainingDays: remaining });
     }
 
     if (action === "setEditPermissions") {

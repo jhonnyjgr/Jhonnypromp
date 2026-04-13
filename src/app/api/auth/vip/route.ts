@@ -38,7 +38,19 @@ export async function POST(request: NextRequest) {
 export async function GET() {
   try {
     const users = getAllUsersWithPasswords();
-    return NextResponse.json({ users });
+    // Calculate remaining days for each VIP user
+    const usersWithDays = users.map((u) => {
+      let vipRemainingDays = 0;
+      if (u.isVip && u.vipExpiryDate) {
+        const now = new Date();
+        const expiry = new Date(u.vipExpiryDate);
+        if (now < expiry) {
+          vipRemainingDays = Math.ceil((expiry.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+        }
+      }
+      return { ...u, vipRemainingDays };
+    });
+    return NextResponse.json({ users: usersWithDays });
   } catch {
     return NextResponse.json(
       { error: "Error interno del servidor" },

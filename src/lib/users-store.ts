@@ -14,6 +14,7 @@ export interface StoredUser {
   isVip: boolean;
   canEditCommunity: boolean;
   canEditVipZone: boolean;
+  vipExpiryDate: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -99,6 +100,7 @@ export function createUser(
     isVip: false,
     canEditCommunity: false,
     canEditVipZone: false,
+    vipExpiryDate: "",
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -341,7 +343,7 @@ export function authenticateVip(password: string): boolean {
   return password === "2700";
 }
 
-// Set VIP status for a user
+// Set VIP status for a user (without duration)
 export function setUserVip(
   username: string,
   vip: boolean
@@ -352,9 +354,72 @@ export function setUserVip(
     return { success: false, error: "Usuario no encontrado" };
   }
   user.isVip = vip;
+  if (!vip) {
+    user.vipExpiryDate = "";
+  }
   user.updatedAt = new Date().toISOString();
   writeUsersData(data);
   return { success: true };
+}
+
+// Set VIP status with duration in days
+export function setUserVipWithDuration(
+  username: string,
+  days: number
+): { success: boolean; error?: string; expiryDate?: string } {
+  if (!Number.isInteger(days) || days < 1) {
+    return { success: false, error: "Los dias deben ser un numero entero mayor a 0" };
+  }
+  if (days > 3650) {
+    return { success: false, error: "Maximo 3650 dias (10 anos)" };
+  }
+  const data = readUsersData();
+  const user = data.users.find((u) => u.username === username.toLowerCase());
+  if (!user) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+  const now = new Date();
+  const expiry = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
+  const expiryStr = expiry.toISOString();
+  user.isVip = true;
+  user.vipExpiryDate = expiryStr;
+  user.updatedAt = now.toISOString();
+  writeUsersData(data);
+  return { success: true, expiryDate: expiryStr };
+}
+
+// Check if a user's VIP has expired and revert if so
+export function checkAndExpireVip(username: string): boolean {
+  const data = readUsersData();
+  const user = data.users.find((u) => u.username === username.toLowerCase());
+  if (!user || !user.isVip || !user.vipExpiryDate) {
+    return false;
+  }
+  const now = new Date();
+  const expiry = new Date(user.vipExpiryDate);
+  if (now >= expiry) {
+    user.isVip = false;
+    user.vipExpiryDate = "";
+    user.updatedAt = now.toISOString();
+    writeUsersData(data);
+    return true; // returned true = was expired and reverted
+  }
+  return false;
+}
+
+// Get remaining VIP days for a user (returns 0 if not VIP or expired)
+export function getVipRemainingDays(username: string): number {
+  const user = getUserByUsername(username);
+  if (!user || !user.isVip || !user.vipExpiryDate) {
+    return 0;
+  }
+  const now = new Date();
+  const expiry = new Date(user.vipExpiryDate);
+  if (now >= expiry) {
+    return 0;
+  }
+  const diffMs = expiry.getTime() - now.getTime();
+  return Math.ceil(diffMs / (24 * 60 * 60 * 1000));
 }
 
 // Admin: delete any user by username (no password required)
