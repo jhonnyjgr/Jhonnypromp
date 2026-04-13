@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
 
     const validCategories: string[] = [
       "Escritura Creativa", "Programación", "Negocios", "Educación",
-      "Gaming", "Marketing", "IA y ML", "Contenido", "Otros",
+      "Gaming", "Marketing", "IA y ML", "Contenido", "Videos Tutoriales", "Otros",
     ];
     if (!validCategories.includes(category)) {
       return NextResponse.json(
