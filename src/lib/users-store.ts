@@ -7,7 +7,10 @@ const DATA_DIR = path.join(process.cwd(), "data");
 export interface StoredUser {
   username: string;
   passwordHash: string;
+  displayName: string;
+  profilePhotoUrl: string;
   createdAt: string;
+  updatedAt: string;
 }
 
 interface UsersData {
@@ -29,10 +32,12 @@ function hashPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
 }
 
-export function usernameExists(username: string): boolean {
+export function usernameExists(username: string, excludeUsername?: string): boolean {
   const data = readUsersData();
   return data.users.some(
-    (u) => u.username.toLowerCase() === username.toLowerCase()
+    (u) =>
+      u.username.toLowerCase() === username.toLowerCase() &&
+      (!excludeUsername || u.username.toLowerCase() !== excludeUsername.toLowerCase())
   );
 }
 
@@ -83,7 +88,10 @@ export function createUser(
   const user: StoredUser = {
     username: username.trim().toLowerCase(),
     passwordHash: hashPassword(password),
+    displayName: username.trim().toLowerCase(),
+    profilePhotoUrl: "",
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   };
 
   const data = readUsersData();
@@ -117,4 +125,143 @@ export function authenticateUser(
   }
 
   return { success: true, username: user.username };
+}
+
+export function getUserByUsername(username: string): StoredUser | undefined {
+  const data = readUsersData();
+  return data.users.find((u) => u.username === username.toLowerCase());
+}
+
+export function getAllUsers(): Omit<StoredUser, "passwordHash">[] {
+  const data = readUsersData();
+  return data.users.map(({ passwordHash: _, ...rest }) => rest);
+}
+
+export function updateUsername(
+  currentUsername: string,
+  newUsername: string
+): { success: boolean; error?: string; newUsername?: string } {
+  if (!newUsername.trim()) {
+    return { success: false, error: "El nombre de usuario es obligatorio" };
+  }
+  if (newUsername.trim().length < 3) {
+    return { success: false, error: "Mínimo 3 caracteres" };
+  }
+  if (newUsername.trim().length > 30) {
+    return { success: false, error: "Máximo 30 caracteres" };
+  }
+  if (!/^[a-zA-Z0-9_]+$/.test(newUsername.trim())) {
+    return {
+      success: false,
+      error: "Solo letras, números y guiones bajos (_)",
+    };
+  }
+  if (newUsername.trim().toLowerCase() === currentUsername.toLowerCase()) {
+    return { success: false, error: "El nuevo nombre es igual al actual" };
+  }
+  if (usernameExists(newUsername, currentUsername)) {
+    return {
+      success: false,
+      error: "Este nombre de usuario ya está en uso. Intenta con otro.",
+    };
+  }
+
+  const data = readUsersData();
+  const userIndex = data.users.findIndex(
+    (u) => u.username === currentUsername.toLowerCase()
+  );
+  if (userIndex === -1) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+
+  const oldUsername = data.users[userIndex].username;
+  const newNormalized = newUsername.trim().toLowerCase();
+  data.users[userIndex].username = newNormalized;
+  data.users[userIndex].displayName = newNormalized;
+  data.users[userIndex].updatedAt = new Date().toISOString();
+  writeUsersData(data);
+
+  // Also update authorName on all prompts by this user
+  updatePromptAuthor(oldUsername, newNormalized);
+
+  return { success: true, newUsername: newNormalized };
+}
+
+export function updatePassword(
+  username: string,
+  currentPassword: string,
+  newPassword: string
+): { success: boolean; error?: string } {
+  if (!currentPassword) {
+    return { success: false, error: "La contraseña actual es obligatoria" };
+  }
+  if (!newPassword || newPassword.length < 4) {
+    return { success: false, error: "La nueva contraseña debe tener al menos 4 caracteres" };
+  }
+
+  const data = readUsersData();
+  const user = data.users.find((u) => u.username === username.toLowerCase());
+  if (!user) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+
+  if (user.passwordHash !== hashPassword(currentPassword)) {
+    return { success: false, error: "La contraseña actual es incorrecta" };
+  }
+
+  user.passwordHash = hashPassword(newPassword);
+  user.updatedAt = new Date().toISOString();
+  writeUsersData(data);
+
+  return { success: true };
+}
+
+export function updateProfilePhoto(
+  username: string,
+  photoUrl: string
+): { success: boolean; error?: string; photoUrl?: string } {
+  if (photoUrl.trim() && !/^https?:\/\/.+\..+/.test(photoUrl.trim())) {
+    return { success: false, error: "La URL de la foto debe ser un enlace válido (https://...)" };
+  }
+
+  const data = readUsersData();
+  const user = data.users.find((u) => u.username === username.toLowerCase());
+  if (!user) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+
+  user.profilePhotoUrl = photoUrl.trim();
+  user.updatedAt = new Date().toISOString();
+  writeUsersData(data);
+
+  return { success: true, photoUrl: photoUrl.trim() };
+}
+
+// Update authorName on prompts when username changes
+function updatePromptAuthor(oldUsername: string, newUsername: string): void {
+  try {
+    const promptsPath = path.join(DATA_DIR, "prompts.json");
+    const raw = fs.readFileSync(promptsPath, "utf-8");
+    const promptsData = JSON.parse(raw);
+
+    if (promptsData.prompts && Array.isArray(promptsData.prompts)) {
+      let updated = false;
+      promptsData.prompts = promptsData.prompts.map((p: Record<string, unknown>) => {
+        if (
+          typeof p.authorName === "string" &&
+          p.authorName.toLowerCase() === oldUsername.toLowerCase()
+        ) {
+          updated = true;
+          return { ...p, authorName: newUsername };
+        }
+        return p;
+      });
+
+      if (updated) {
+        fs.writeFileSync(promptsPath, JSON.stringify(promptsData, null, 2), "utf-8");
+      }
+    }
+  } catch {
+    // Silently fail if prompts.json doesn't exist
+  }
 }

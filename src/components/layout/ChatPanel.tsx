@@ -1,0 +1,534 @@
+"use client";
+
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useProfile } from "@/context/ProfileContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+  SheetTitle,
+} from "@/components/ui/sheet";
+
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  MessageSquare,
+  Send,
+  Search,
+  ArrowLeft,
+  Loader2,
+  Circle,
+} from "lucide-react";
+
+interface Conversation {
+  partner: string;
+  lastMessage: {
+    id: string;
+    fromUser: string;
+    content: string;
+    createdAt: string;
+  };
+  unreadCount: number;
+}
+
+interface ChatMessage {
+  id: string;
+  fromUser: string;
+  toUser: string;
+  content: string;
+  read: boolean;
+  createdAt: string;
+}
+
+interface UserInfo {
+  username: string;
+  displayName: string;
+  profilePhotoUrl: string;
+}
+
+export default function ChatPanel() {
+  const { profileName, profilePhotoUrl } = useProfile();
+  const [open, setOpen] = useState(false);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [allUsers, setAllUsers] = useState<UserInfo[]>([]);
+  const [selectedUser, setSelectedUser] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [newMessage, setNewMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [loadingConv, setLoadingConv] = useState(false);
+  const [loadingMsg, setLoadingMsg] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [totalUnread, setTotalUnread] = useState(0);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const scrollToBottom = useCallback(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, []);
+
+  const fetchConversations = useCallback(async () => {
+    if (!profileName) return;
+    try {
+      const res = await fetch(
+        `/api/messages?action=conversations&username=${encodeURIComponent(profileName)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setConversations(data.conversations);
+        const total = data.conversations.reduce(
+          (sum: number, c: Conversation) => sum + c.unreadCount,
+          0
+        );
+        setTotalUnread(total);
+      }
+    } catch {
+      // silently fail
+    }
+  }, [profileName]);
+
+  const fetchAllUsers = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/users");
+      if (res.ok) {
+        const data = await res.json();
+        setAllUsers(
+          data.users.filter(
+            (u: UserInfo) => u.username !== profileName?.toLowerCase()
+          )
+        );
+      }
+    } catch {
+      // silently fail
+    }
+  }, [profileName]);
+
+  const fetchMessages = useCallback(async (partner: string) => {
+    if (!profileName) return;
+    setLoadingMsg(true);
+    try {
+      const res = await fetch(
+        `/api/messages?action=messages&username=${encodeURIComponent(profileName)}&partner=${encodeURIComponent(partner)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setMessages(data.messages);
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setLoadingMsg(false);
+    }
+  }, [profileName]);
+
+  const sendMessage = useCallback(async () => {
+    if (!profileName || !selectedUser || !newMessage.trim() || sending) return;
+    setSending(true);
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fromUser: profileName,
+          toUser: selectedUser,
+          content: newMessage.trim(),
+        }),
+      });
+      if (res.ok) {
+        setNewMessage("");
+        fetchMessages(selectedUser);
+        fetchConversations();
+      }
+    } catch {
+      // silently fail
+    } finally {
+      setSending(false);
+    }
+  }, [profileName, selectedUser, newMessage, sending, fetchMessages, fetchConversations]);
+
+  const openConversation = useCallback(async (partner: string) => {
+    setSelectedUser(partner);
+    setMessages([]);
+    await fetchMessages(partner);
+  }, [fetchMessages]);
+
+  const goBack = useCallback(() => {
+    setSelectedUser(null);
+    setMessages([]);
+    fetchConversations();
+  }, [fetchConversations]);
+
+  // Fetch conversations and users when panel opens
+  useEffect(() => {
+    if (open && profileName) {
+      setLoadingConv(true);
+      Promise.all([fetchConversations(), fetchAllUsers()]).finally(() => {
+        setLoadingConv(false);
+      });
+    }
+  }, [open, profileName, fetchConversations, fetchAllUsers]);
+
+  // Poll for new messages when panel is open
+  useEffect(() => {
+    if (open && profileName) {
+      pollRef.current = setInterval(() => {
+        if (selectedUser) {
+          fetchMessages(selectedUser);
+        } else {
+          fetchConversations();
+        }
+      }, 3000);
+    }
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [open, profileName, selectedUser, fetchMessages, fetchConversations]);
+
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, scrollToBottom]);
+
+  // Also poll unread count in background
+  useEffect(() => {
+    if (!profileName) return;
+    const bgPoll = setInterval(() => {
+      fetch("/api/messages?action=conversations&username=" + encodeURIComponent(profileName))
+        .then((r) => r.json())
+        .then((data) => {
+          const total = data.conversations.reduce(
+            (sum: number, c: Conversation) => sum + c.unreadCount,
+            0
+          );
+          setTotalUnread(total);
+        })
+        .catch(() => {});
+    }, 5000);
+    return () => clearInterval(bgPoll);
+  }, [profileName]);
+
+  const getUserPhoto = (username: string): string => {
+    const user = allUsers.find((u) => u.username === username);
+    return user?.profilePhotoUrl ?? "";
+  };
+
+  const filteredUsers = allUsers.filter(
+    (u) =>
+      !searchQuery ||
+      u.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      u.displayName.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const existingPartners = new Set(conversations.map((c) => c.partner));
+  const newUsers = filteredUsers.filter(
+    (u) => !existingPartners.has(u.username)
+  );
+
+  const formatTime = (dateStr: string): string => {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+
+    if (diff < 60000) return "Ahora";
+    if (diff < 3600000) return `${Math.floor(diff / 60000)}m`;
+    if (diff < 86400000) return `${Math.floor(diff / 3600000)}h`;
+    if (diff < 604800000) return `${Math.floor(diff / 86400000)}d`;
+    return date.toLocaleDateString("es", { day: "numeric", month: "short" });
+  };
+
+  if (!profileName) return null;
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="rounded-xl hover:bg-accent/50 relative"
+        >
+          <MessageSquare className="w-4 h-4" />
+          {totalUnread > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              {totalUnread > 9 ? "9+" : totalUnread}
+            </span>
+          )}
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="right" className="w-full sm:w-[400px] p-0 flex flex-col">
+        <SheetTitle className="sr-only">Chat</SheetTitle>
+
+        {selectedUser ? (
+          /* Chat View */
+          <div className="flex flex-col h-full">
+            {/* Chat Header */}
+            <div className="flex items-center gap-3 p-4 border-b border-border/50">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={goBack}
+                className="h-8 w-8 shrink-0"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+              <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-violet-500/30 bg-gradient-to-br from-violet-500 to-amber-500 flex items-center justify-center shrink-0">
+                {getUserPhoto(selectedUser) ? (
+                  <img
+                    src={getUserPhoto(selectedUser)}
+                    alt={selectedUser}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <span className="text-white text-xs font-bold">
+                    {selectedUser.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold truncate">
+                  {selectedUser}
+                </p>
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                  <Circle className="w-2 h-2 fill-emerald-500 text-emerald-500" />
+                  En línea
+                </p>
+              </div>
+            </div>
+
+            {/* Messages */}
+            <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+              {loadingMsg ? (
+                <div className="flex-1 flex items-center justify-center">
+                  <Loader2 className="w-6 h-6 animate-spin text-violet-500" />
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="flex-1 flex items-center justify-center">
+                  <div className="text-center">
+                    <MessageSquare className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Envía el primer mensaje
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <AnimatePresence>
+                    {messages.map((msg) => {
+                      const isMine = msg.fromUser === profileName?.toLowerCase();
+                      return (
+                        <motion.div
+                          key={msg.id}
+                          initial={{ opacity: 0, y: 5 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.15 }}
+                          className={`flex ${isMine ? "justify-end" : "justify-start"}`}
+                        >
+                          <div
+                            className={`max-w-[75%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
+                              isMine
+                                ? "bg-violet-600 text-white rounded-br-md"
+                                : "bg-muted text-foreground rounded-bl-md"
+                            }`}
+                          >
+                            <p className="break-words">{msg.content}</p>
+                            <p
+                              className={`text-[10px] mt-1 ${
+                                isMine
+                                  ? "text-white/70"
+                                  : "text-muted-foreground"
+                              }`}
+                            >
+                              {formatTime(msg.createdAt)}
+                            </p>
+                          </div>
+                        </motion.div>
+                      );
+                    })}
+                  </AnimatePresence>
+                  <div ref={messagesEndRef} />
+                </>
+              )}
+            </div>
+
+            {/* Message Input */}
+            <div className="p-3 border-t border-border/50">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendMessage();
+                }}
+                className="flex gap-2"
+              >
+                <Input
+                  placeholder="Escribe un mensaje..."
+                  value={newMessage}
+                  onChange={(e) => setNewMessage(e.target.value)}
+                  className="flex-1 rounded-full"
+                  disabled={sending}
+                  maxLength={1000}
+                />
+                <Button
+                  type="submit"
+                  size="icon"
+                  disabled={!newMessage.trim() || sending}
+                  className="rounded-full bg-violet-600 hover:bg-violet-700 text-white shrink-0"
+                >
+                  {sending ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                </Button>
+              </form>
+            </div>
+          </div>
+        ) : (
+          /* Conversation List */
+          <div className="flex flex-col h-full">
+            {/* Header */}
+            <div className="p-4 border-b border-border/50">
+              <h2 className="text-lg font-bold flex items-center gap-2">
+                <MessageSquare className="w-5 h-5 text-violet-500" />
+                Mensajes
+              </h2>
+              <div className="relative mt-3">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar usuario..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 text-sm rounded-full"
+                />
+              </div>
+            </div>
+
+            {/* List */}
+            <div className="flex-1 overflow-y-auto">
+              {loadingConv ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-6 h-6 animate-spin text-violet-500" />
+                </div>
+              ) : conversations.length === 0 && newUsers.length === 0 ? (
+                <div className="text-center py-12 px-4">
+                  <MessageSquare className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
+                  <p className="text-sm text-muted-foreground">
+                    No hay conversaciones aún
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Busca un usuario arriba para empezar a chatear
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  {/* Existing conversations */}
+                  {conversations.length > 0 && (
+                    <>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 pt-3 pb-1">
+                        Recientes
+                      </p>
+                      {conversations.map((conv) => (
+                        <button
+                          key={conv.partner}
+                          onClick={() => openConversation(conv.partner)}
+                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors text-left"
+                        >
+                          <div className="relative shrink-0">
+                            <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-violet-500/30 bg-gradient-to-br from-violet-500 to-amber-500 flex items-center justify-center">
+                              {getUserPhoto(conv.partner) ? (
+                                <img
+                                  src={getUserPhoto(conv.partner)}
+                                  alt={conv.partner}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).style.display = "none";
+                                  }}
+                                />
+                              ) : (
+                                <span className="text-white text-sm font-bold">
+                                  {conv.partner.slice(0, 2).toUpperCase()}
+                                </span>
+                              )}
+                            </div>
+                            {conv.unreadCount > 0 && (
+                              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                                {conv.unreadCount}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-sm font-semibold truncate">
+                                {conv.partner}
+                              </p>
+                              <span className="text-[10px] text-muted-foreground shrink-0">
+                                {formatTime(conv.lastMessage.createdAt)}
+                              </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {conv.lastMessage.fromUser === profileName?.toLowerCase()
+                                ? `Tú: ${conv.lastMessage.content}`
+                                : conv.lastMessage.content}
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </>
+                  )}
+
+                  {/* New users to chat with */}
+                  {searchQuery && newUsers.length > 0 && (
+                    <>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-4 pt-3 pb-1">
+                        Usuarios
+                      </p>
+                      {newUsers.slice(0, 10).map((user) => (
+                        <button
+                          key={user.username}
+                          onClick={() => openConversation(user.username)}
+                          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-accent/50 transition-colors text-left"
+                        >
+                          <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-border bg-gradient-to-br from-violet-500 to-amber-500 flex items-center justify-center shrink-0">
+                            {user.profilePhotoUrl ? (
+                              <img
+                                src={user.profilePhotoUrl}
+                                alt={user.username}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  (e.target as HTMLImageElement).style.display = "none";
+                                }}
+                              />
+                            ) : (
+                              <span className="text-white text-sm font-bold">
+                                {user.username.slice(0, 2).toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold truncate">
+                              {user.username}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Toca para chatear
+                            </p>
+                          </div>
+                        </button>
+                      ))}
+                    </>
+                  )}
+
+                  {searchQuery && newUsers.length === 0 && conversations.length === 0 && (
+                    <p className="text-sm text-muted-foreground text-center py-8">
+                      No se encontraron usuarios
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

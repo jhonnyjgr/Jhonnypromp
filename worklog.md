@@ -23,3 +23,29 @@ Stage Summary:
 - Compartir en redes: WhatsApp, Facebook, Twitter/X, Telegram desde cada prompt
 - Footer nuevo con crédito y 4 redes sociales enlazadas
 - Todos los archivos limpios sin errores de lint o TypeScript
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Agregar cambio de contraseña/usuario, sistema de chat, y foto de perfil
+
+Work Log:
+- Actualicé `src/lib/users-store.ts` con funciones updateUsername(), updatePassword(), updateProfilePhoto(), getAllUsers(), getUserByUsername()
+- Creé `src/app/api/auth/update/route.ts` para actualizar username, contraseña y foto de perfil
+- Creé `src/app/api/auth/users/route.ts` para obtener lista de usuarios registrados
+- Creé `src/lib/messages-store.ts` con funciones sendMessage(), getConversation(), getConversationsForUser(), markMessagesAsRead()
+- Creé `data/messages.json` para almacenamiento de mensajes
+- Creé `src/app/api/messages/route.ts` para enviar y recibir mensajes (con polling)
+- Actualicé `src/context/ProfileContext.tsx` con profilePhotoUrl, updateProfile() y persistencia en localStorage
+- Creé `src/components/layout/ProfileSettings.tsx` - Dialog con secciones para cambiar foto, usuario y contraseña
+- Creé `src/components/layout/ChatPanel.tsx` - Panel lateral con lista de conversaciones, búsqueda de usuarios, envío de mensajes, polling cada 3s
+- Actualicé `src/components/layout/Navbar.tsx` con botón de chat (badge de no leídos), opción Configuración en dropdown, foto de perfil en avatar
+- Actualicé `src/lib/users-store.ts` para que al cambiar nombre de usuario se actualicen también los prompts existentes
+- Verificación: 0 errores ESLint, 0 errores TypeScript en src/
+
+Stage Summary:
+- Cambio de usuario: validates uniqueness, updates prompts authorName, updates localStorage
+- Cambio de contraseña: requires current password, validates new password
+- Foto de perfil: URL-based, stored in user data and localStorage
+- Chat: panel lateral con conversaciones recientes, búsqueda de usuarios, mensajes en tiempo real (polling 3s), badge de no leídos
+- Al cambiar nombre de usuario, se actualizan todos los prompts existentes del usuario
