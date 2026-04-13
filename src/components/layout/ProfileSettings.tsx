@@ -325,6 +325,27 @@ export default function ProfileSettings({
     setAdminActionLoading(false);
   };
 
+  const handleToggleVip = async (username: string, currentVip: boolean) => {
+    setAdminActionLoading(true);
+    try {
+      const res = await fetch(`/api/auth/vip/users/${encodeURIComponent(username)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setVip", isVip: !currentVip }),
+      });
+      if (res.ok) {
+        toast.success(currentVip ? `Emblema VIP quitado a "${username}"` : `Emblema VIP otorgado a "${username}"`);
+        await loadVipUsers();
+      } else {
+        const data = await res.json();
+        toast.error(data.error ?? "Error al cambiar estado VIP");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+    setAdminActionLoading(false);
+  };
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -831,6 +852,17 @@ export default function ProfileSettings({
 
                         {/* Actions */}
                         <div className="flex items-center gap-1 shrink-0">
+                          {/* Toggle VIP Badge */}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className={`h-7 w-7 ${user.isVip ? "text-amber-500 hover:text-amber-600" : "text-muted-foreground hover:text-amber-500"}`}
+                            onClick={() => handleToggleVip(user.username, user.isVip)}
+                            title={user.isVip ? "Quitar emblema VIP" : "Otorgar emblema VIP"}
+                            disabled={adminActionLoading}
+                          >
+                            <Crown className="w-3.5 h-3.5" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"

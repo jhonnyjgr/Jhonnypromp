@@ -36,8 +36,6 @@ import PromptEditor from "./PromptEditor";
 import type { PromptWithAuthor } from "@/types";
 import { CATEGORIES } from "@/types";
 
-type AuthMode = "login" | "register";
-
 export default function MyPromptsPage() {
   const { profileName, isLoggedIn, login, register, clearProfile } = useProfile();
   const { currentPage, editingPromptId } = useNavigation();
@@ -46,14 +44,21 @@ export default function MyPromptsPage() {
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
 
-  // Auth state
-  const [authMode, setAuthMode] = useState<AuthMode>("register");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [authLoading, setAuthLoading] = useState(false);
-  const [authError, setAuthError] = useState("");
-  const [fieldErrors, setFieldErrors] = useState<{ username?: string; password?: string }>({});
+  // Separate Login state
+  const [loginUsername, setLoginUsername] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPwd, setShowLoginPwd] = useState(false);
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [loginFieldErrors, setLoginFieldErrors] = useState<{ username?: string; password?: string }>({});
+
+  // Separate Register state
+  const [regUsername, setRegUsername] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [showRegPwd, setShowRegPwd] = useState(false);
+  const [regLoading, setRegLoading] = useState(false);
+  const [regError, setRegError] = useState("");
+  const [regFieldErrors, setRegFieldErrors] = useState<{ username?: string; password?: string }>({});
 
   const fetchPrompts = useCallback(async () => {
     if (!profileName) return;
@@ -76,62 +81,66 @@ export default function MyPromptsPage() {
     fetchPrompts();
   }, [fetchPrompts, editingPromptId]);
 
-  const validateFields = () => {
-    const errors: typeof fieldErrors = {};
-    if (!username.trim()) {
-      errors.username = "El nombre de usuario es obligatorio";
-    } else if (username.trim().length < 3) {
-      errors.username = "Mínimo 3 caracteres";
-    } else if (username.trim().length > 30) {
-      errors.username = "Máximo 30 caracteres";
-    } else if (!/^[a-zA-Z0-9_]+$/.test(username.trim())) {
-      errors.username = "Solo letras, números y guiones bajos (_)";
-    }
-
-    if (!password) {
-      errors.password = "La contraseña es obligatoria";
-    } else if (password.length < 4) {
-      errors.password = "Mínimo 4 caracteres";
-    }
-
-    setFieldErrors(errors);
+  const validateLoginFields = () => {
+    const errors: { username?: string; password?: string } = {};
+    if (!loginUsername.trim()) errors.username = "El nombre de usuario es obligatorio";
+    if (!loginPassword) errors.password = "La contrasena es obligatoria";
+    setLoginFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
-  const handleAuth = async (e: React.FormEvent) => {
+  const validateRegFields = () => {
+    const errors: { username?: string; password?: string } = {};
+    if (!regUsername.trim()) errors.username = "El nombre de usuario es obligatorio";
+    else if (regUsername.trim().length < 3) errors.username = "Minimo 3 caracteres";
+    else if (regUsername.trim().length > 30) errors.username = "Maximo 30 caracteres";
+    else if (!/^[a-zA-Z0-9_]+$/.test(regUsername.trim())) errors.username = "Solo letras, numeros y guiones bajos (_)";
+    if (!regPassword) errors.password = "La contrasena es obligatoria";
+    else if (regPassword.length < 4) errors.password = "Minimo 4 caracteres";
+    setRegFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAuthError("");
-
-    if (!validateFields()) return;
-
-    setAuthLoading(true);
+    setLoginError("");
+    if (!validateLoginFields()) return;
+    setLoginLoading(true);
     try {
-      const result =
-        authMode === "register"
-          ? await register(username, password)
-          : await login(username, password);
-
+      const result = await login(loginUsername, loginPassword);
       if (result.success) {
-        toast.success(
-          authMode === "register"
-            ? `¡Bienvenido, ${username.trim()}! Tu cuenta fue creada.`
-            : `¡Hola de nuevo, ${username.trim()}!`
-        );
+        toast.success(`¡Hola de nuevo, ${loginUsername.trim()}!`);
+        setLoginUsername("");
+        setLoginPassword("");
       } else {
-        setAuthError(result.error ?? "Error desconocido");
+        setLoginError(result.error ?? "Error desconocido");
       }
     } catch {
-      setAuthError("Error de conexión. Inténtalo de nuevo.");
+      setLoginError("Error de conexion. Intenta de nuevo.");
     } finally {
-      setAuthLoading(false);
+      setLoginLoading(false);
     }
   };
 
-  const switchMode = () => {
-    setAuthError("");
-    setFieldErrors({});
-    setPassword("");
-    setAuthMode((m) => (m === "register" ? "login" : "register"));
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRegError("");
+    if (!validateRegFields()) return;
+    setRegLoading(true);
+    try {
+      const result = await register(regUsername, regPassword);
+      if (result.success) {
+        toast.success(`¡Bienvenido, ${regUsername.trim()}! Tu cuenta fue creada.`);
+        setRegUsername("");
+        setRegPassword("");
+      } else {
+        setRegError(result.error ?? "Error desconocido");
+      }
+    } catch {
+      setRegError("Error de conexion. Intenta de nuevo.");
+    } finally {
+      setRegLoading(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -204,7 +213,7 @@ export default function MyPromptsPage() {
     return matchSearch && matchCategory;
   });
 
-  // Profile setup screen (must come before editor check)
+  // Profile setup screen - Split into two panels
   if (!profileName && currentPage !== "community") {
     return (
       <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-4 py-12">
@@ -212,138 +221,232 @@ export default function MyPromptsPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="w-full max-w-md"
+          className="w-full max-w-4xl"
         >
           <div className="text-center mb-8">
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-600 to-amber-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-violet-500/20">
-              {authMode === "register" ? (
-                <UserPlus className="w-8 h-8 text-white" />
-              ) : (
-                <LogIn className="w-8 h-8 text-white" />
-              )}
+              <LogIn className="w-8 h-8 text-white" />
             </div>
-            <h1 className="text-2xl font-bold">
-              {authMode === "register" ? "Crear Cuenta" : "Iniciar Sesión"}
+            <h1 className="text-2xl sm:text-3xl font-bold">
+              Bienvenido a Jhonny Prompt 365
             </h1>
             <p className="text-muted-foreground mt-1">
-              {authMode === "register"
-                ? "Crea tu cuenta para comenzar a gestionar tus prompts"
-                : "Ingresa tus credenciales para acceder a tu cuenta"}
+              Inicia sesion o crea una cuenta para comenzar
             </p>
           </div>
 
-          <form onSubmit={handleAuth} className="space-y-4">
-            <div className="rounded-xl border border-border/50 bg-card p-6 shadow-lg space-y-4">
-              {/* Username */}
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="auth-username">Nombre de usuario</Label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="auth-username"
-                    type="text"
-                    placeholder="Ej: jhonny_pro"
-                    value={username}
-                    onChange={(e) => {
-                      setUsername(e.target.value);
-                      if (fieldErrors.username) setFieldErrors((p) => ({ ...p, username: undefined }));
-                      if (authError) setAuthError("");
-                    }}
-                    className={`pl-10 text-base ${fieldErrors.username ? "border-destructive" : ""}`}
-                    disabled={authLoading}
-                    autoFocus
-                  />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Left Panel - Login */}
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div className="rounded-xl border border-violet-200 dark:border-violet-800/50 bg-card p-6 shadow-lg space-y-4 relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-600 to-violet-500" />
+                <div className="flex items-center gap-3 pt-2">
+                  <div className="w-10 h-10 rounded-xl bg-violet-100 dark:bg-violet-950/50 flex items-center justify-center">
+                    <LogIn className="w-5 h-5 text-violet-600 dark:text-violet-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold">Iniciar Sesion</h2>
+                    <p className="text-xs text-muted-foreground">Ya tienes una cuenta</p>
+                  </div>
                 </div>
-                {fieldErrors.username && (
-                  <p className="text-xs text-destructive flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    {fieldErrors.username}
-                  </p>
-                )}
-              </div>
 
-              {/* Password */}
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="auth-password">Contraseña</Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    id="auth-password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Tu contraseña"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
-                      if (authError) setAuthError("");
-                    }}
-                    className={`pl-10 pr-10 text-base ${fieldErrors.password ? "border-destructive" : ""}`}
-                    disabled={authLoading}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                    tabIndex={-1}
+                {/* Username */}
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="login-username" className="text-sm">Nombre de usuario</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="login-username"
+                      type="text"
+                      placeholder="Ej: jhonny_pro"
+                      value={loginUsername}
+                      onChange={(e) => {
+                        setLoginUsername(e.target.value);
+                        if (loginFieldErrors.username) setLoginFieldErrors((p) => ({ ...p, username: undefined }));
+                        if (loginError) setLoginError("");
+                      }}
+                      className={`pl-10 text-sm ${loginFieldErrors.username ? "border-destructive" : ""}`}
+                      disabled={loginLoading}
+                      autoFocus
+                    />
+                  </div>
+                  {loginFieldErrors.username && (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {loginFieldErrors.username}
+                    </p>
+                  )}
+                </div>
+
+                {/* Password */}
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="login-password" className="text-sm">Contrasena</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="login-password"
+                      type={showLoginPwd ? "text" : "password"}
+                      placeholder="Tu contrasena"
+                      value={loginPassword}
+                      onChange={(e) => {
+                        setLoginPassword(e.target.value);
+                        if (loginFieldErrors.password) setLoginFieldErrors((p) => ({ ...p, password: undefined }));
+                        if (loginError) setLoginError("");
+                      }}
+                      className={`pl-10 pr-10 text-sm ${loginFieldErrors.password ? "border-destructive" : ""}`}
+                      disabled={loginLoading}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPwd(!showLoginPwd)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showLoginPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {loginFieldErrors.password && (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {loginFieldErrors.password}
+                    </p>
+                  )}
+                </div>
+
+                {/* Server error */}
+                {loginError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm text-destructive flex items-start gap-2"
                   >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-                {fieldErrors.password && (
-                  <p className="text-xs text-destructive flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    {fieldErrors.password}
-                  </p>
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{loginError}</span>
+                  </motion.div>
                 )}
-              </div>
 
-              {/* Server error */}
-              {authError && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm text-destructive flex items-start gap-2"
+                <Button
+                  type="submit"
+                  disabled={!loginUsername.trim() || !loginPassword || loginLoading}
+                  className="w-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-md"
                 >
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{authError}</span>
-                </motion.div>
-              )}
+                  {loginLoading ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <LogIn className="w-4 h-4 mr-2" />
+                  )}
+                  Iniciar Sesion
+                </Button>
+              </div>
+            </form>
 
-              <Button
-                type="submit"
-                disabled={!username.trim() || !password || authLoading}
-                className="w-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white shadow-md"
-              >
-                {authLoading ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : authMode === "register" ? (
-                  <UserPlus className="w-4 h-4 mr-2" />
-                ) : (
-                  <LogIn className="w-4 h-4 mr-2" />
+            {/* Right Panel - Register */}
+            <form onSubmit={handleRegister} className="space-y-4">
+              <div className="rounded-xl border border-amber-200 dark:border-amber-800/50 bg-card p-6 shadow-lg space-y-4 relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-amber-400" />
+                <div className="flex items-center gap-3 pt-2">
+                  <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/50 flex items-center justify-center">
+                    <UserPlus className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold">Registrarse</h2>
+                    <p className="text-xs text-muted-foreground">Crea una cuenta nueva</p>
+                  </div>
+                </div>
+
+                {/* Username */}
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="reg-username" className="text-sm">Nombre de usuario</Label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="reg-username"
+                      type="text"
+                      placeholder="Ej: jhonny_pro"
+                      value={regUsername}
+                      onChange={(e) => {
+                        setRegUsername(e.target.value);
+                        if (regFieldErrors.username) setRegFieldErrors((p) => ({ ...p, username: undefined }));
+                        if (regError) setRegError("");
+                      }}
+                      className={`pl-10 text-sm ${regFieldErrors.username ? "border-destructive" : ""}`}
+                      disabled={regLoading}
+                    />
+                  </div>
+                  {regFieldErrors.username && (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {regFieldErrors.username}
+                    </p>
+                  )}
+                </div>
+
+                {/* Password */}
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="reg-password" className="text-sm">Contrasena</Label>
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="reg-password"
+                      type={showRegPwd ? "text" : "password"}
+                      placeholder="Minimo 4 caracteres"
+                      value={regPassword}
+                      onChange={(e) => {
+                        setRegPassword(e.target.value);
+                        if (regFieldErrors.password) setRegFieldErrors((p) => ({ ...p, password: undefined }));
+                        if (regError) setRegError("");
+                      }}
+                      className={`pl-10 pr-10 text-sm ${regFieldErrors.password ? "border-destructive" : ""}`}
+                      disabled={regLoading}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPwd(!showRegPwd)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showRegPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  {regFieldErrors.password && (
+                    <p className="text-xs text-destructive flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {regFieldErrors.password}
+                    </p>
+                  )}
+                </div>
+
+                {/* Server error */}
+                {regError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-sm text-destructive flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{regError}</span>
+                  </motion.div>
                 )}
-                {authMode === "register" ? "Crear Cuenta" : "Iniciar Sesión"}
-              </Button>
-            </div>
 
-            <div className="text-center space-y-2">
-              <button
-                type="button"
-                onClick={switchMode}
-                className="text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium"
-              >
-                {authMode === "register"
-                  ? "¿Ya tienes una cuenta? Inicia sesión"
-                  : "¿No tienes cuenta? Regístrate aquí"}
-              </button>
-              <p className="text-xs text-muted-foreground">
-                Tu nombre de usuario identifica tus prompts en la comunidad
-              </p>
-            </div>
-          </form>
+                <Button
+                  type="submit"
+                  disabled={!regUsername.trim() || !regPassword || regLoading}
+                  className="w-full bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-600 hover:to-amber-500 text-black font-semibold shadow-md"
+                >
+                  {regLoading ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <UserPlus className="w-4 h-4 mr-2" />
+                  )}
+                  Crear Cuenta
+                </Button>
+              </div>
+            </form>
+          </div>
+
+          <p className="text-xs text-muted-foreground text-center mt-6">
+            Tu nombre de usuario identifica tus prompts en la comunidad
+          </p>
         </motion.div>
       </div>
     );

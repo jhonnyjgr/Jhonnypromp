@@ -128,3 +128,29 @@ Stage Summary:
 - El editor muestra vista previa en tiempo real al pegar URLs de video/redes sociales
 - En la tarjeta del prompt publicado, los videos se muestran listos para reproducir
 - La detección es automática: basta con pegar la URL en el contenido del prompt
+
+---
+Task ID: 6
+Agent: Main Agent
+Task: Mejorar pantalla de inicio de sesión (2 paneles) y añadir emblema VIP a cualquier usuario desde Zona VIP
+
+Work Log:
+- Reescribí `src/components/prompts/MyPromptsPage.tsx` con pantalla de auth dividida en 2 paneles:
+  - Panel izquierdo (violeta): "Iniciar Sesión" con formulario propio
+  - Panel derecho (ámbar): "Registrarse" con formulario propio
+  - Cada panel tiene estado independiente (campos, errores, loading)
+  - Eliminado el toggle authMode/switchMode anterior
+  - Diseño responsive: apilados en móvil, lado a lado en desktop
+- Añadí acción "setVip" al endpoint PUT en `src/app/api/auth/vip/users/[username]/route.ts`
+- Actualicé `src/components/layout/ProfileSettings.tsx`:
+  - Botón de corona (Crown) en cada usuario del panel VIP para otorgar/quitar emblema VIP
+  - Si el usuario ya tiene VIP, el botón aparece en ámbar; si no, en gris
+  - Al hacer click se hace toggle del estado VIP del usuario
+  - Toast de confirmación al otorgar o quitar el emblema
+- Verificación: 0 errores ESLint
+
+Stage Summary:
+- Pantalla de auth ahora muestra "Iniciar Sesión" y "Registrarse" lado a lado para evitar confusión
+- Panel izquierdo violeta para login, panel derecho ámbar para registro
+- Desde la Zona VIP se puede otorgar o quitar el emblema VIP a cualquier usuario con un click
+- El emblema VIP es visible en el chat, navbar y comunidad para todos los usuarios
