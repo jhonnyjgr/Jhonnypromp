@@ -31,6 +31,7 @@ import {
   Check,
   ExternalLink,
   ImageIcon,
+  Share2,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Prompt, PromptWithAuthor } from "@/types";
@@ -41,6 +42,8 @@ interface PromptCardProps {
   isOwner?: boolean;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
+  onShareToCommunity?: (id: string) => void;
+  onUnshare?: (id: string) => void;
   showAuthor?: boolean;
 }
 
@@ -54,11 +57,6 @@ function splitTextWithUrls(text: string): string[] {
   const regex = /(https?:\/\/[^\s<>""{}|\\^`\[\]]+)/g;
   const parts = text.split(regex);
   return parts;
-}
-
-/** Check if text contains URLs */
-function textContainsUrls(text: string): boolean {
-  return /(https?:\/\/[^\s<>""{}|\\^`\[\]]+)/.test(text);
 }
 
 /** Check if text contains image URLs */
@@ -79,37 +77,27 @@ function RichContent({ text, expanded, isExpanded }: { text: string; expanded: b
   const displayText = expanded ? text : text.slice(0, 200);
   const isLong = text.length > 200;
 
-  // Split text by URLs
   const parts = splitTextWithUrls(displayText);
 
   return (
     <p className="text-sm text-muted-foreground leading-relaxed">
       {parts.map((part, i) => {
         if (isUrlString(part)) {
-
           if (isImageUrl(part)) {
             return (
               <span key={i} className="inline-block mt-2">
-                <a
-                  href={part}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block"
-                >
+                <a href={part} target="_blank" rel="noopener noreferrer" className="block">
                   <img
                     src={part}
                     alt="Imagen del prompt"
                     className="max-w-full h-40 object-cover rounded-lg border border-border/50 hover:opacity-90 transition-opacity"
                     loading="lazy"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = "none";
-                    }}
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
                   />
                 </a>
               </span>
             );
           }
-
           return (
             <a
               key={i}
@@ -135,11 +123,15 @@ export default function PromptCard({
   isOwner = false,
   onEdit,
   onDelete,
+  onShareToCommunity,
+  onUnshare,
   showAuthor = false,
 }: PromptCardProps) {
   const [copied, setCopied] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const handleCopy = async () => {
     try {
@@ -156,6 +148,19 @@ export default function PromptCard({
   const handleDelete = () => {
     onDelete?.(prompt.id);
     setDeleteOpen(false);
+  };
+
+  const handleShare = () => {
+    setSharing(true);
+    setShareOpen(false);
+    onShareToCommunity?.(prompt.id);
+    setTimeout(() => setSharing(false), 1500);
+  };
+
+  const handleUnshare = () => {
+    setSharing(true);
+    onUnshare?.(prompt.id);
+    setTimeout(() => setSharing(false), 1500);
   };
 
   const isLongContent = prompt.content.length > 200;
@@ -180,12 +185,9 @@ export default function PromptCard({
                 alt={prompt.title}
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 loading="lazy"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).parentElement!.style.display = "none";
-                }}
+                onError={(e) => { (e.target as HTMLImageElement).parentElement!.style.display = "none"; }}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-              {/* Category badge on image */}
               <Badge className="absolute top-3 left-3 text-xs bg-background/90 backdrop-blur-sm text-foreground border-border/50">
                 {getCategoryEmoji(prompt.category)} {prompt.category}
               </Badge>
@@ -231,6 +233,12 @@ export default function PromptCard({
                       <Pencil className="w-4 h-4 mr-2" />
                       Editar
                     </DropdownMenuItem>
+                    {!prompt.isPublic && (
+                      <DropdownMenuItem onClick={() => setShareOpen(true)} className="text-violet-600 dark:text-violet-400">
+                        <Share2 className="w-4 h-4 mr-2" />
+                        Compartir a la Comunidad
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem
                       className="text-destructive"
                       onClick={() => setDeleteOpen(true)}
@@ -273,33 +281,68 @@ export default function PromptCard({
                   </span>
                 )}
               </div>
-              <Button
-                size="sm"
-                variant={copied ? "default" : "ghost"}
-                onClick={handleCopy}
-                className={`h-8 px-3 text-xs transition-all ${
-                  copied
-                    ? "bg-emerald-500 hover:bg-emerald-600 text-white"
-                    : "text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300"
-                }`}
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-3 h-3 mr-1" />
-                    ¡Copiado!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3 mr-1" />
-                    Copiar
-                  </>
+              <div className="flex items-center gap-1.5">
+                {/* Share to community button (only for owner on private prompts) */}
+                {isOwner && !prompt.isPublic && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShareOpen(true)}
+                    disabled={sharing}
+                    className="h-8 px-2.5 text-xs text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-all"
+                  >
+                    {sharing ? (
+                      <Check className="w-3 h-3 mr-1" />
+                    ) : (
+                      <Share2 className="w-3 h-3 mr-1" />
+                    )}
+                    {sharing ? "¡Compartido!" : "Compartir"}
+                  </Button>
                 )}
-              </Button>
+
+                {/* Unshare button (for owner on public prompts) */}
+                {isOwner && prompt.isPublic && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleUnshare}
+                    disabled={sharing}
+                    className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground transition-all"
+                  >
+                    <Globe className="w-3 h-3 mr-1" />
+                    {sharing ? "Actualizando..." : "Público"}
+                  </Button>
+                )}
+
+                <Button
+                  size="sm"
+                  variant={copied ? "default" : "ghost"}
+                  onClick={handleCopy}
+                  className={`h-8 px-3 text-xs transition-all ${
+                    copied
+                      ? "bg-emerald-500 hover:bg-emerald-600 text-white"
+                      : "text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300"
+                  }`}
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3 h-3 mr-1" />
+                      ¡Copiado!
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3 mr-1" />
+                      Copiar
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
       </motion.div>
 
+      {/* Delete confirmation */}
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -316,6 +359,32 @@ export default function PromptCard({
               className="bg-destructive hover:bg-destructive/90 text-white"
             >
               Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Share to community confirmation */}
+      <AlertDialog open={shareOpen} onOpenChange={setShareOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Share2 className="w-5 h-5 text-violet-500" />
+              Compartir a la Comunidad
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              ¿Quieres que &quot;{prompt.title}&quot; sea visible para todos en el feed de la comunidad?
+              Cualquier persona podrá copiar y usar tu prompt.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleShare}
+              className="bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-700 hover:to-violet-600 text-white"
+            >
+              <Globe className="w-4 h-4 mr-2" />
+              Sí, Compartir
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

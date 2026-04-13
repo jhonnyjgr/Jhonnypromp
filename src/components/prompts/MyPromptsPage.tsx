@@ -85,6 +85,46 @@ export default function MyPromptsPage() {
     navigate("prompt-editor", id);
   };
 
+  const handleShareToCommunity = async (id: string) => {
+    try {
+      const res = await fetch(`/api/prompts/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isPublic: true }),
+      });
+      if (res.ok) {
+        setPrompts((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, isPublic: true } : p))
+        );
+        toast.success("¡Prompt compartido en la comunidad!");
+      } else {
+        toast.error("Error al compartir el prompt");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+  };
+
+  const handleUnshare = async (id: string) => {
+    try {
+      const res = await fetch(`/api/prompts/${id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isPublic: false }),
+      });
+      if (res.ok) {
+        setPrompts((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, isPublic: false } : p))
+        );
+        toast.success("Prompt movido a privado");
+      } else {
+        toast.error("Error al actualizar el prompt");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+  };
+
   const filteredPrompts = prompts.filter((p) => {
     const matchSearch =
       !search ||
@@ -241,6 +281,8 @@ export default function MyPromptsPage() {
                   isOwner={true}
                   onEdit={handleEdit}
                   onDelete={handleDelete}
+                  onShareToCommunity={handleShareToCommunity}
+                  onUnshare={handleUnshare}
                 />
               ))}
             </AnimatePresence>

@@ -162,3 +162,60 @@ Built a complete "Jhonny Prompt 365" - a prompt management and community web app
 ### Verification
 - ESLint: 0 errors
 - TypeScript: 0 errors in src/ files
+
+---
+
+## UI Enhancement: Share Button + Visual Polish - 2026-04-13
+
+### Changes Made
+
+**1. "Compartir a la comunidad" button on PromptCard**
+- `src/components/prompts/PromptCard.tsx` — Added:
+  - `onShareToCommunity` and `onUnshare` callback props
+  - Visible "Compartir" button on private prompts (amber colored, with Share2 icon)
+  - Confirmation dialog before sharing (AlertDialog)
+  - "Público" button on public prompts to toggle back to private
+  - "Compartir a la comunidad" option in the dropdown menu
+  - Loading state while sharing/unsharing
+- `src/components/prompts/MyPromptsPage.tsx` — Added:
+  - `handleShareToCommunity()` — API call to set `isPublic: true`
+  - `handleUnshare()` — API call to set `isPublic: false`
+  - Both update the local state optimistically and show toast notifications
+
+**2. Enhanced Navbar style**
+- `src/components/layout/Navbar.tsx` — Visual improvements:
+  - Logo badge with animated glow shadow effect on hover
+  - Gradient from violet to amber on logo (3-color gradient)
+  - Larger logo (40px) with more prominent shadow
+  - Brand text "Jhonny Prompt" with gradient shimmer animation (shine-text class)
+  - Active nav items with subtle border + background highlight
+  - Avatar with violet ring border
+  - Rounded-xl buttons for softer look
+  - Zap icon on Comunidad nav item for emphasis
+
+**3. Enhanced HeroSection**
+- `src/components/home/HeroSection.tsx` — Visual improvements:
+  - Ambient glow orbs in background (violet + amber)
+  - Feature pills row ("Sin registros", "Comparte con la comunidad", "Links e imágenes")
+  - "Jhonny Prompt 365" text bolded in description
+  - Second floating badge ("Comparte / Con la comunidad")
+  - More dramatic glow behind hero image
+  - Badge with gradient border styling
+
+**4. CSS enhancements**
+- `src/app/globals.css` — New:
+  - `shine-text` — Animated gradient shimmer on text (keyframe textShine)
+  - Updated `.gradient-text` — 3-stop gradient with animated background-size
+  - `html { scroll-behavior: smooth }` for smooth scrolling
+  - `body` font smoothing for crisper text rendering
+
+### Files Modified
+- `src/components/prompts/PromptCard.tsx` — Share/unshare buttons + confirmation dialog
+- `src/components/prompts/MyPromptsPage.tsx` — Share/unshare API handlers
+- `src/components/layout/Navbar.tsx` — Enhanced logo + nav styling
+- `src/components/home/HeroSection.tsx` — Feature pills + glow orbs + floating badges
+- `src/app/globals.css` — Shine text animation + gradient text enhancement
+
+### Verification
+- ESLint: 0 errors
+- TypeScript: 0 errors in src/ files
