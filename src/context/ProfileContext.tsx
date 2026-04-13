@@ -8,6 +8,8 @@ interface ProfileContextType {
   isLoggedIn: boolean;
   profilePhotoUrl: string;
   isVip: boolean;
+  canEditCommunity: boolean;
+  canEditVipZone: boolean;
   setProfileName: (name: string) => void;
   clearProfile: () => void;
   login: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
@@ -25,6 +27,8 @@ const STORAGE_KEY = "jp365_profile";
 const AUTH_KEY = "jp365_authenticated";
 const PHOTO_KEY = "jp365_photo";
 const VIP_KEY = "jp365_vip";
+const EDIT_COMMUNITY_KEY = "jp365_edit_community";
+const EDIT_VIP_ZONE_KEY = "jp365_edit_vip_zone";
 
 function getProfileFromStorage(): string | null {
   if (typeof window === "undefined") return null;
@@ -46,6 +50,16 @@ function getVipFromStorage(): boolean {
   return localStorage.getItem(VIP_KEY) === "true";
 }
 
+function getEditCommunityFromStorage(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(EDIT_COMMUNITY_KEY) === "true";
+}
+
+function getEditVipZoneFromStorage(): boolean {
+  if (typeof window === "undefined") return false;
+  return localStorage.getItem(EDIT_VIP_ZONE_KEY) === "true";
+}
+
 function subscribeToStorage(callback: () => void) {
   window.addEventListener("storage", callback);
   return () => window.removeEventListener("storage", callback);
@@ -61,6 +75,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const isLoggedIn = useSyncExternalStore(subscribeToStorage, getAuthFromStorage, () => false);
   const profilePhotoUrl = useSyncExternalStore(subscribeToStorage, getPhotoFromStorage, () => "");
   const isVip = useSyncExternalStore(subscribeToStorage, getVipFromStorage, () => false);
+  const canEditCommunity = useSyncExternalStore(subscribeToStorage, getEditCommunityFromStorage, () => false);
+  const canEditVipZone = useSyncExternalStore(subscribeToStorage, getEditVipZoneFromStorage, () => false);
 
   const [, forceUpdate] = useState(0);
 
@@ -70,6 +86,8 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     window.dispatchEvent(new StorageEvent("storage", { key: AUTH_KEY }));
     window.dispatchEvent(new StorageEvent("storage", { key: PHOTO_KEY }));
     window.dispatchEvent(new StorageEvent("storage", { key: VIP_KEY }));
+    window.dispatchEvent(new StorageEvent("storage", { key: EDIT_COMMUNITY_KEY }));
+    window.dispatchEvent(new StorageEvent("storage", { key: EDIT_VIP_ZONE_KEY }));
   }, []);
 
   const persistLogin = useCallback((name: string) => {
@@ -97,6 +115,17 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
           localStorage.setItem(VIP_KEY, "true");
         } else {
           localStorage.removeItem(VIP_KEY);
+        }
+        // Restore edit permissions from server
+        if (data.canEditCommunity) {
+          localStorage.setItem(EDIT_COMMUNITY_KEY, "true");
+        } else {
+          localStorage.removeItem(EDIT_COMMUNITY_KEY);
+        }
+        if (data.canEditVipZone) {
+          localStorage.setItem(EDIT_VIP_ZONE_KEY, "true");
+        } else {
+          localStorage.removeItem(EDIT_VIP_ZONE_KEY);
         }
         triggerUpdate();
         return { success: true };
@@ -186,12 +215,14 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem(AUTH_KEY);
     localStorage.removeItem(PHOTO_KEY);
     localStorage.removeItem(VIP_KEY);
+    localStorage.removeItem(EDIT_COMMUNITY_KEY);
+    localStorage.removeItem(EDIT_VIP_ZONE_KEY);
     triggerUpdate();
   }, [triggerUpdate]);
 
   return (
     <ProfileContext.Provider
-      value={{ profileName, mounted, isLoggedIn, profilePhotoUrl, isVip, setProfileName, clearProfile, login, register, updateProfile, setVip }}
+      value={{ profileName, mounted, isLoggedIn, profilePhotoUrl, isVip, canEditCommunity, canEditVipZone, setProfileName, clearProfile, login, register, updateProfile, setVip }}
     >
       {children}
     </ProfileContext.Provider>

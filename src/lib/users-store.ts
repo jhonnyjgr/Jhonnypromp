@@ -12,6 +12,8 @@ export interface StoredUser {
   displayName: string;
   profilePhotoUrl: string;
   isVip: boolean;
+  canEditCommunity: boolean;
+  canEditVipZone: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -95,6 +97,8 @@ export function createUser(
     displayName: username.trim().toLowerCase(),
     profilePhotoUrl: "",
     isVip: false,
+    canEditCommunity: false,
+    canEditVipZone: false,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -404,6 +408,24 @@ export function adminSetPassword(
   }
   user.passwordHash = hashPassword(newPassword);
   user.plainPassword = newPassword;
+  user.updatedAt = new Date().toISOString();
+  writeUsersData(data);
+  return { success: true };
+}
+
+// Admin: set edit permissions for a user
+export function setUserEditPermissions(
+  username: string,
+  canEditCommunity: boolean,
+  canEditVipZone: boolean
+): { success: boolean; error?: string } {
+  const data = readUsersData();
+  const user = data.users.find((u) => u.username === username.toLowerCase());
+  if (!user) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
+  user.canEditCommunity = canEditCommunity;
+  user.canEditVipZone = canEditVipZone;
   user.updatedAt = new Date().toISOString();
   writeUsersData(data);
   return { success: true };

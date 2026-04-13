@@ -26,12 +26,16 @@ export async function POST(request: NextRequest) {
     const user = getUserByUsername(result.username!);
     const profilePhotoUrl = user?.profilePhotoUrl ?? "";
     const isVip = user?.isVip ?? false;
+    const canEditCommunity = user?.canEditCommunity ?? false;
+    const canEditVipZone = user?.canEditVipZone ?? false;
 
     return NextResponse.json({
       message: "Inicio de sesión exitoso",
       username: result.username,
       profilePhotoUrl,
       isVip,
+      canEditCommunity,
+      canEditVipZone,
     });
   } catch {
     return NextResponse.json(

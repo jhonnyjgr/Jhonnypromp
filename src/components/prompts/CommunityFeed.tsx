@@ -40,7 +40,7 @@ interface VipUserData {
 type TabView = "community" | "vip";
 
 export default function CommunityFeed() {
-  const { profileName, isVip } = useProfile();
+  const { profileName, isVip, canEditCommunity, canEditVipZone } = useProfile();
   const { navigate } = useNavigation();
   const [prompts, setPrompts] = useState<PromptWithAuthor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,6 +116,9 @@ export default function CommunityFeed() {
       toast.error("Error de red");
     }
   };
+
+  // Determine edit permissions based on current tab and user permissions
+  const currentCanEdit = activeTab === "vip" ? canEditVipZone : canEditCommunity;
 
   const trendingCategories = prompts.reduce(
     (acc, p) => {
@@ -304,10 +307,10 @@ export default function CommunityFeed() {
                         prompt={prompt}
                         showAuthor={true}
                         isOwner={isOwner}
-                        isVipUser={!!isVip && !isOwner}
+                        isVipUser={!!currentCanEdit && !isOwner}
                         authorIsVip={isAuthorVip(prompt.authorUsername ?? "")}
-                        onEdit={!!isVip ? handleVipEdit : undefined}
-                        onDelete={!!isVip ? handleVipDelete : undefined}
+                        onEdit={!!currentCanEdit ? handleVipEdit : undefined}
+                        onDelete={!!currentCanEdit ? handleVipDelete : undefined}
                       />
                     );
                   })}
@@ -446,10 +449,10 @@ export default function CommunityFeed() {
                         prompt={prompt}
                         showAuthor={true}
                         isOwner={isOwner}
-                        isVipUser={!!isVip && !isOwner}
+                        isVipUser={!!currentCanEdit && !isOwner}
                         authorIsVip={isAuthorVip(prompt.authorUsername ?? "")}
-                        onEdit={!!isVip ? handleVipEdit : undefined}
-                        onDelete={!!isVip ? handleVipDelete : undefined}
+                        onEdit={!!currentCanEdit ? handleVipEdit : undefined}
+                        onDelete={!!currentCanEdit ? handleVipDelete : undefined}
                       />
                     );
                   })}

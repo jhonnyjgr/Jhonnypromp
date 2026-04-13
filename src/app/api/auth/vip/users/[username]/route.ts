@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminDeleteUser, adminSetPhoto, adminSetPassword, setUserVip } from "@/lib/users-store";
+import { adminDeleteUser, adminSetPhoto, adminSetPassword, setUserVip, setUserEditPermissions } from "@/lib/users-store";
 
 export async function DELETE(
   request: NextRequest,
@@ -32,7 +32,7 @@ export async function PUT(
   try {
     const { username } = await params;
     const body = await request.json();
-    const { action, photoUrl, newPassword, isVip } = body;
+    const { action, photoUrl, newPassword, isVip, canEditCommunity, canEditVipZone } = body;
 
     if (action === "setPhoto") {
       const result = adminSetPhoto(username, photoUrl ?? "");
@@ -52,6 +52,14 @@ export async function PUT(
 
     if (action === "setVip") {
       const result = setUserVip(username, !!isVip);
+      if (!result.success) {
+        return NextResponse.json({ error: result.error }, { status: 400 });
+      }
+      return NextResponse.json({ success: true });
+    }
+
+    if (action === "setEditPermissions") {
+      const result = setUserEditPermissions(username, !!canEditCommunity, !!canEditVipZone);
       if (!result.success) {
         return NextResponse.json({ error: result.error }, { status: 400 });
       }

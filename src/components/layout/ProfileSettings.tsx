@@ -29,6 +29,8 @@ import {
   ImagePlus,
   KeyRound,
   Users,
+  Pencil,
+  Gem,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,6 +40,8 @@ interface VipUser {
   displayName: string;
   profilePhotoUrl: string;
   isVip: boolean;
+  canEditCommunity: boolean;
+  canEditVipZone: boolean;
   createdAt: string;
 }
 
@@ -339,6 +343,35 @@ export default function ProfileSettings({
       } else {
         const data = await res.json();
         toast.error(data.error ?? "Error al cambiar estado VIP");
+      }
+    } catch {
+      toast.error("Error de red");
+    }
+    setAdminActionLoading(false);
+  };
+
+  const handleToggleEditPermission = async (username: string, permission: "community" | "vipZone", currentValue: boolean) => {
+    setAdminActionLoading(true);
+    try {
+      // Get current user data to preserve existing permissions
+      const currentUser = vipUsers.find((u) => u.username === username);
+      const body: Record<string, unknown> = {
+        action: "setEditPermissions",
+        canEditCommunity: permission === "community" ? !currentValue : (currentUser?.canEditCommunity ?? false),
+        canEditVipZone: permission === "vipZone" ? !currentValue : (currentUser?.canEditVipZone ?? false),
+      };
+      const res = await fetch(`/api/auth/vip/users/${encodeURIComponent(username)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (res.ok) {
+        const label = permission === "community" ? "edicion en la comunidad" : "edicion en Zona VIP";
+        toast.success(currentValue ? `Permiso de ${label} quitado a "${username}"` : `Permiso de ${label} otorgado a "${username}"`);
+        await loadVipUsers();
+      } else {
+        const data = await res.json();
+        toast.error(data.error ?? "Error al cambiar permisos");
       }
     } catch {
       toast.error("Error de red");
@@ -848,6 +881,24 @@ export default function ProfileSettings({
                           <p className="text-[11px] text-muted-foreground">
                             Clave: <span className="font-mono font-medium text-foreground">{user.plainPassword || "****"}</span>
                           </p>
+                          {/* Permissions badges */}
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            {user.canEditCommunity && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-400 text-[9px] font-semibold">
+                                <Pencil className="w-2 h-2" />
+                                Edit. Comunidad
+                              </span>
+                            )}
+                            {user.canEditVipZone && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-semibold">
+                                <Gem className="w-2 h-2" />
+                                Edit. VIP
+                              </span>
+                            )}
+                            {!user.canEditCommunity && !user.canEditVipZone && (
+                              <span className="text-[9px] text-muted-foreground/60">Sin permisos de edicion</span>
+                            )}
+                          </div>
                         </div>
 
                         {/* Actions */}
@@ -862,6 +913,28 @@ export default function ProfileSettings({
                             disabled={adminActionLoading}
                           >
                             <Crown className="w-3.5 h-3.5" />
+                          </Button>
+                          {/* Toggle Edit Community Permission */}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className={`h-7 w-7 ${user.canEditCommunity ? "text-violet-500 hover:text-violet-600" : "text-muted-foreground hover:text-violet-500"}`}
+                            onClick={() => handleToggleEditPermission(user.username, "community", user.canEditCommunity)}
+                            title={user.canEditCommunity ? "Quitar permiso edicion comunidad" : "Otorgar permiso edicion comunidad"}
+                            disabled={adminActionLoading}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </Button>
+                          {/* Toggle Edit VIP Zone Permission */}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className={`h-7 w-7 ${user.canEditVipZone ? "text-emerald-500 hover:text-emerald-600" : "text-muted-foreground hover:text-emerald-500"}`}
+                            onClick={() => handleToggleEditPermission(user.username, "vipZone", user.canEditVipZone)}
+                            title={user.canEditVipZone ? "Quitar permiso edicion Zona VIP" : "Otorgar permiso edicion Zona VIP"}
+                            disabled={adminActionLoading}
+                          >
+                            <Gem className="w-3.5 h-3.5" />
                           </Button>
                           <Button
                             variant="ghost"
