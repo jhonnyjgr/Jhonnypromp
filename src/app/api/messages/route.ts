@@ -4,6 +4,8 @@ import {
   getConversation,
   getConversationsForUser,
   markMessagesAsRead,
+  deleteMessage,
+  editMessage,
 } from "@/lib/messages-store";
 
 export async function GET(request: NextRequest) {
@@ -73,6 +75,72 @@ export async function POST(request: NextRequest) {
     const message = sendMessage(fromUser, toUser, content);
 
     return NextResponse.json({ message }, { status: 201 });
+  } catch {
+    return NextResponse.json(
+      { error: "Error interno del servidor" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { messageId, username, content } = body;
+
+    if (!messageId || !username || !content) {
+      return NextResponse.json(
+        { error: "ID del mensaje, usuario y contenido son obligatorios" },
+        { status: 400 }
+      );
+    }
+
+    if (!content.trim()) {
+      return NextResponse.json(
+        { error: "El mensaje no puede estar vacío" },
+        { status: 400 }
+      );
+    }
+
+    const message = editMessage(messageId, username, content);
+    if (!message) {
+      return NextResponse.json(
+        { error: "No se pudo editar el mensaje. Verifica que sea tu mensaje." },
+        { status: 403 }
+      );
+    }
+
+    return NextResponse.json({ message });
+  } catch {
+    return NextResponse.json(
+      { error: "Error interno del servidor" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const messageId = searchParams.get("messageId");
+    const username = searchParams.get("username");
+
+    if (!messageId || !username) {
+      return NextResponse.json(
+        { error: "ID del mensaje y usuario son obligatorios" },
+        { status: 400 }
+      );
+    }
+
+    const success = deleteMessage(messageId, username);
+    if (!success) {
+      return NextResponse.json(
+        { error: "No se pudo eliminar el mensaje. Verifica que sea tu mensaje." },
+        { status: 403 }
+      );
+    }
+
+    return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json(
       { error: "Error interno del servidor" },

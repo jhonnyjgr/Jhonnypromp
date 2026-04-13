@@ -10,6 +10,7 @@ export interface StoredMessage {
   content: string;
   read: boolean;
   createdAt: string;
+  editedAt?: string;
 }
 
 interface MessagesData {
@@ -161,6 +162,49 @@ export function updateMessageUsernames(
   } catch {
     // Silently fail if messages.json doesn't exist
   }
+}
+
+export function deleteMessage(
+  messageId: string,
+  username: string
+): boolean {
+  const data = readMessagesData();
+  const u = username.toLowerCase();
+
+  const idx = data.messages.findIndex((m) => m.id === messageId);
+  if (idx === -1) return false;
+
+  // Only the sender can delete their own message
+  if (data.messages[idx].fromUser !== u) return false;
+
+  data.messages.splice(idx, 1);
+  writeMessagesData(data);
+  return true;
+}
+
+export function editMessage(
+  messageId: string,
+  username: string,
+  newContent: string
+): StoredMessage | null {
+  const data = readMessagesData();
+  const u = username.toLowerCase();
+
+  const idx = data.messages.findIndex((m) => m.id === messageId);
+  if (idx === -1) return null;
+
+  // Only the sender can edit their own message
+  if (data.messages[idx].fromUser !== u) return null;
+
+  const edited: StoredMessage = {
+    ...data.messages[idx],
+    content: newContent.trim().slice(0, 2000),
+    editedAt: new Date().toISOString(),
+  };
+
+  data.messages[idx] = edited;
+  writeMessagesData(data);
+  return edited;
 }
 
 export function markMessagesAsRead(
