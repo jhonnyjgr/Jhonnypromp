@@ -1,7 +1,8 @@
 import fs from "fs";
 import path from "path";
+import { ensureDataFiles, getDataDir } from "./data-init";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = getDataDir();
 
 export interface StoredMessage {
   id: string;
@@ -18,6 +19,7 @@ interface MessagesData {
 }
 
 function readMessagesData(): MessagesData {
+  ensureDataFiles();
   const filePath = path.join(DATA_DIR, "messages.json");
   const raw = fs.readFileSync(filePath, "utf-8");
   return JSON.parse(raw);

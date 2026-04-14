@@ -1,10 +1,12 @@
 import fs from "fs";
 import path from "path";
 import type { Prompt, PromptWithAuthor } from "@/types";
+import { ensureDataFiles, getDataDir } from "@/lib/data-init";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = getDataDir();
 
 function readJSON<T>(filename: string): T {
+  ensureDataFiles();
   const filePath = path.join(DATA_DIR, filename);
   const raw = fs.readFileSync(filePath, "utf-8");
   return JSON.parse(raw);

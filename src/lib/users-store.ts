@@ -2,8 +2,9 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { updateMessageUsernames } from "./messages-store";
+import { ensureDataFiles, getDataDir } from "./data-init";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = getDataDir();
 
 export interface StoredUser {
   username: string;
@@ -24,6 +25,7 @@ interface UsersData {
 }
 
 function readUsersData(): UsersData {
+  ensureDataFiles();
   const filePath = path.join(DATA_DIR, "users.json");
   const raw = fs.readFileSync(filePath, "utf-8");
   return JSON.parse(raw);
