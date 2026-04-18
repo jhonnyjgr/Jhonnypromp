@@ -1,8 +1,4 @@
-import fs from "fs";
-import path from "path";
-import { ensureDataFiles, getDataDir } from "./data-init";
-
-const DATA_DIR = getDataDir();
+import { supabase } from "./supabase";
 
 export interface StoredMessage {
   id: string;
@@ -14,27 +10,23 @@ export interface StoredMessage {
   editedAt?: string;
 }
 
-interface MessagesData {
-  messages: StoredMessage[];
+function mapDbRowToStoredMessage(row: Record<string, unknown>): StoredMessage {
+  return {
+    id: row.id as string,
+    fromUser: row.from_user as string,
+    toUser: row.to_user as string,
+    content: row.content as string,
+    read: row.read as boolean,
+    createdAt: row.created_at as string,
+    editedAt: (row.edited_at as string) || undefined,
+  };
 }
 
-function readMessagesData(): MessagesData {
-  ensureDataFiles();
-  const filePath = path.join(DATA_DIR, "messages.json");
-  const raw = fs.readFileSync(filePath, "utf-8");
-  return JSON.parse(raw);
-}
-
-function writeMessagesData(data: MessagesData): void {
-  const filePath = path.join(DATA_DIR, "messages.json");
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
-}
-
-export function sendMessage(
+export async function sendMessage(
   fromUser: string,
   toUser: string,
   content: string
-): StoredMessage {
+): Promise<StoredMessage> {
   const message: StoredMessage = {
     id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     fromUser: fromUser.toLowerCase(),
@@ -44,53 +36,71 @@ export function sendMessage(
     createdAt: new Date().toISOString(),
   };
 
-  const data = readMessagesData();
-  data.messages.push(message);
-  writeMessagesData(data);
+  const { data, error } = await supabase
+    .from("messages")
+    .insert({
+      id: message.id,
+      from_user: message.fromUser,
+      to_user: message.toUser,
+      content: message.content,
+      read: false,
+    })
+    .select()
+    .single();
 
-  return message;
+  if (error || !data) {
+    return message;
+  }
+
+  return mapDbRowToStoredMessage(data);
 }
 
-export function getConversation(
+export async function getConversation(
   user1: string,
   user2: string,
   limit = 50
-): StoredMessage[] {
-  const data = readMessagesData();
+): Promise<StoredMessage[]> {
   const u1 = user1.toLowerCase();
   const u2 = user2.toLowerCase();
 
-  return data.messages
-    .filter(
-      (m) =>
-        (m.fromUser === u1 && m.toUser === u2) ||
-        (m.fromUser === u2 && m.toUser === u1)
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .or(
+      `and(from_user.ilike.${u1},to_user.ilike.${u2}),and(from_user.ilike.${u2},to_user.ilike.${u1})`
     )
-    .sort(
-      (a, b) =>
-        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-    )
-    .slice(-limit);
+    .order("created_at", { ascending: true })
+    .limit(limit);
+
+  if (error || !data) return [];
+
+  // Get the last N messages (supabase returns from the start, we want the latest batch)
+  const sliced = data.slice(-limit);
+  return sliced.map(mapDbRowToStoredMessage);
 }
 
-export function getConversationsForUser(username: string): {
+export async function getConversationsForUser(username: string): Promise<{
   partner: string;
   lastMessage: StoredMessage;
   unreadCount: number;
-}[] {
-  const data = readMessagesData();
+}[]> {
   const u = username.toLowerCase();
 
-  const userMessages = data.messages.filter(
-    (m) => m.fromUser === u || m.toUser === u
-  );
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .or(`from_user.ilike.${u},to_user.ilike.${u}`)
+    .order("created_at", { ascending: true });
+
+  if (error || !data) return [];
 
   const conversationMap = new Map<
     string,
     { lastMessage: StoredMessage; unreadCount: number }
   >();
 
-  for (const msg of userMessages) {
+  for (const row of data) {
+    const msg = mapDbRowToStoredMessage(row);
     const partner = msg.fromUser === u ? msg.toUser : msg.fromUser;
     const existing = conversationMap.get(partner);
 
@@ -127,134 +137,112 @@ export function getConversationsForUser(username: string): {
     );
 }
 
-export function updateMessageUsernames(
+export async function updateMessageUsernames(
   oldUsername: string,
   newUsername: string
-): void {
-  try {
-    const data = readMessagesData();
-    const old = oldUsername.toLowerCase();
-    const newU = newUsername.toLowerCase();
+): Promise<void> {
+  const old = oldUsername.toLowerCase();
+  const newU = newUsername.toLowerCase();
 
-    let updated = false;
-    data.messages = data.messages.map((m) => {
-      let changed = false;
-      let from = m.fromUser;
-      let to = m.toUser;
+  // Update from_user
+  await supabase
+    .from("messages")
+    .update({ from_user: newU })
+    .ilike("from_user", old);
 
-      if (m.fromUser === old) {
-        from = newU;
-        changed = true;
-      }
-      if (m.toUser === old) {
-        to = newU;
-        changed = true;
-      }
-
-      if (changed) {
-        updated = true;
-        return { ...m, fromUser: from, toUser: to };
-      }
-      return m;
-    });
-
-    if (updated) {
-      writeMessagesData(data);
-    }
-  } catch {
-    // Silently fail if messages.json doesn't exist
-  }
+  // Update to_user
+  await supabase
+    .from("messages")
+    .update({ to_user: newU })
+    .ilike("to_user", old);
 }
 
-export function deleteMessage(
+export async function deleteMessage(
   messageId: string,
   username: string
-): boolean {
-  const data = readMessagesData();
+): Promise<boolean> {
   const u = username.toLowerCase();
 
-  const idx = data.messages.findIndex((m) => m.id === messageId);
-  if (idx === -1) return false;
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .eq("id", messageId)
+    .single();
+
+  if (error || !data) return false;
 
   // Only the sender can delete their own message
-  if (data.messages[idx].fromUser !== u) return false;
+  if (data.from_user !== u) return false;
 
-  data.messages.splice(idx, 1);
-  writeMessagesData(data);
-  return true;
+  const { error: deleteError } = await supabase
+    .from("messages")
+    .delete()
+    .eq("id", messageId);
+
+  return !deleteError;
 }
 
-export function editMessage(
+export async function editMessage(
   messageId: string,
   username: string,
   newContent: string
-): StoredMessage | null {
-  const data = readMessagesData();
+): Promise<StoredMessage | null> {
   const u = username.toLowerCase();
 
-  const idx = data.messages.findIndex((m) => m.id === messageId);
-  if (idx === -1) return null;
+  const { data, error } = await supabase
+    .from("messages")
+    .select("*")
+    .eq("id", messageId)
+    .single();
+
+  if (error || !data) return null;
 
   // Only the sender can edit their own message
-  if (data.messages[idx].fromUser !== u) return null;
+  if (data.from_user !== u) return null;
 
-  const edited: StoredMessage = {
-    ...data.messages[idx],
-    content: newContent.trim().slice(0, 2000),
-    editedAt: new Date().toISOString(),
-  };
+  const { data: updatedData, error: updateError } = await supabase
+    .from("messages")
+    .update({
+      content: newContent.trim().slice(0, 2000),
+      edited_at: new Date().toISOString(),
+    })
+    .eq("id", messageId)
+    .select()
+    .single();
 
-  data.messages[idx] = edited;
-  writeMessagesData(data);
-  return edited;
+  if (updateError || !updatedData) return null;
+
+  return mapDbRowToStoredMessage(updatedData);
 }
 
-export function deleteConversation(
+export async function deleteConversation(
   user1: string,
   user2: string
-): boolean {
-  try {
-    const data = readMessagesData();
-    const u1 = user1.toLowerCase();
-    const u2 = user2.toLowerCase();
+): Promise<boolean> {
+  const u1 = user1.toLowerCase();
+  const u2 = user2.toLowerCase();
 
-    const originalLength = data.messages.length;
-    data.messages = data.messages.filter(
-      (m) =>
-        !(
-          (m.fromUser === u1 && m.toUser === u2) ||
-          (m.fromUser === u2 && m.toUser === u1)
-        )
+  const { error } = await supabase
+    .from("messages")
+    .delete()
+    .or(
+      `and(from_user.ilike.${u1},to_user.ilike.${u2}),and(from_user.ilike.${u2},to_user.ilike.${u1})`
     );
 
-    if (data.messages.length < originalLength) {
-      writeMessagesData(data);
-      return true;
-    }
-    return false;
-  } catch {
-    return false;
-  }
+  return !error;
 }
 
-export function markMessagesAsRead(
+export async function markMessagesAsRead(
   fromUser: string,
   toUser: string
-): void {
-  const data = readMessagesData();
+): Promise<void> {
   const fu = fromUser.toLowerCase();
   const tu = toUser.toLowerCase();
 
-  let updated = false;
-  data.messages = data.messages.map((m) => {
-    if (m.fromUser === fu && m.toUser === tu && !m.read) {
-      updated = true;
-      return { ...m, read: true };
-    }
-    return m;
-  });
-
-  if (updated) {
-    writeMessagesData(data);
-  }
+  await supabase
+    .from("messages")
+    .update({ read: true })
+    .eq("from_user", fu)
+    .eq("to_user", tu)
+    .eq("read", false);
 }

@@ -24,19 +24,19 @@ export async function GET(request: NextRequest) {
     }
 
     if (action === "conversations") {
-      const conversations = getConversationsForUser(username);
+      const conversations = await getConversationsForUser(username);
       return NextResponse.json({ conversations });
     }
 
     if (action === "messages" && partner) {
-      const messages = getConversation(username, partner);
+      const messages = await getConversation(username, partner);
       // Mark messages from partner as read
-      markMessagesAsRead(partner, username);
+      await markMessagesAsRead(partner, username);
       return NextResponse.json({ messages });
     }
 
     if (action === "deleteConversation" && partner) {
-      const success = deleteConversation(username, partner);
+      const success = await deleteConversation(username, partner);
       if (!success) {
         return NextResponse.json(
           { error: "No se pudo eliminar la conversación" },
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const message = sendMessage(fromUser, toUser, content);
+    const message = await sendMessage(fromUser, toUser, content);
 
     return NextResponse.json({ message }, { status: 201 });
   } catch {
@@ -114,7 +114,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const message = editMessage(messageId, username, content);
+    const message = await editMessage(messageId, username, content);
     if (!message) {
       return NextResponse.json(
         { error: "No se pudo editar el mensaje. Verifica que sea tu mensaje." },
@@ -144,7 +144,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const success = deleteMessage(messageId, username);
+    const success = await deleteMessage(messageId, username);
     if (!success) {
       return NextResponse.json(
         { error: "No se pudo eliminar el mensaje. Verifica que sea tu mensaje." },

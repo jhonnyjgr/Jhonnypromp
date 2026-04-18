@@ -13,7 +13,7 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const result = deleteUser(username, password);
+    const result = await deleteUser(username, password);
 
     if (!result.success) {
       return NextResponse.json(

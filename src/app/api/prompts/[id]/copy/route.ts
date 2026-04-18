@@ -7,7 +7,7 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const prompt = incrementCopyCount(id);
+    const prompt = await incrementCopyCount(id);
     if (!prompt) {
       return NextResponse.json(
         { error: "Prompt no encontrado" },

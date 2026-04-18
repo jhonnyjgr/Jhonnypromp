@@ -25,7 +25,7 @@ export async function PUT(request: NextRequest) {
           { status: 400 }
         );
       }
-      const result = updateUsername(username, newUsername);
+      const result = await updateUsername(username, newUsername);
       if (!result.success) {
         return NextResponse.json({ error: result.error }, { status: 400 });
       }
@@ -43,7 +43,7 @@ export async function PUT(request: NextRequest) {
           { status: 400 }
         );
       }
-      const result = updatePassword(username, currentPassword, newPassword);
+      const result = await updatePassword(username, currentPassword, newPassword);
       if (!result.success) {
         return NextResponse.json({ error: result.error }, { status: 400 });
       }
@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest) {
 
     if (type === "photo") {
       const { photoUrl } = body;
-      const result = updateProfilePhoto(username, photoUrl ?? "");
+      const result = await updateProfilePhoto(username, photoUrl ?? "");
       if (!result.success) {
         return NextResponse.json({ error: result.error }, { status: 400 });
       }

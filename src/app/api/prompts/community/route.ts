@@ -15,8 +15,8 @@ export async function GET(request: NextRequest) {
     const vipOnly = searchParams.get("vipOnly") === "true";
 
     let prompts = vipOnly
-      ? getPublicVipPromptsWithAuthor()
-      : getPublicNonVipPromptsWithAuthor();
+      ? await getPublicVipPromptsWithAuthor()
+      : await getPublicNonVipPromptsWithAuthor();
 
     // Filter by category
     if (category && category !== "All") {

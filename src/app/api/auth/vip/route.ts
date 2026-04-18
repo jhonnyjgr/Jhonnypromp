@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     // Set VIP status for the requesting user
     const { setUserVip } = await import("@/lib/users-store");
     if (username) {
-      setUserVip(username, true);
+      await setUserVip(username, true);
     }
 
     return NextResponse.json({ success: true });
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   try {
-    const users = getAllUsersWithPasswords();
+    const users = await getAllUsersWithPasswords();
     // Calculate remaining days for each VIP user
     const usersWithDays = users.map((u) => {
       let vipRemainingDays = 0;

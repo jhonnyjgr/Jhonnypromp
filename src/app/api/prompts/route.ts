@@ -12,11 +12,11 @@ export async function GET(request: NextRequest) {
     const author = searchParams.get("author");
 
     if (author) {
-      const prompts = getPromptsByAuthor(author);
+      const prompts = await getPromptsByAuthor(author);
       return NextResponse.json({ prompts });
     }
 
-    const allPrompts = getPromptsWithAuthor();
+    const allPrompts = await getPromptsWithAuthor();
     return NextResponse.json({ prompts: allPrompts });
   } catch {
     return NextResponse.json(
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     // VIP-only prompts are always public
     const finalIsPublic = isVipOnly ? true : (isPublic ?? false);
 
-    const prompt = createPrompt({
+    const prompt = await createPrompt({
       authorName,
       title,
       content,

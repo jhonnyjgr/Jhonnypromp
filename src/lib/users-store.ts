@@ -1,12 +1,9 @@
-import fs from "fs";
-import path from "path";
 import crypto from "crypto";
+import { supabase } from "./supabase";
 import { updateMessageUsernames } from "./messages-store";
-import { ensureDataFiles, getDataDir } from "./data-init";
-
-const DATA_DIR = getDataDir();
 
 export interface StoredUser {
+  id: number | null;
   username: string;
   passwordHash: string;
   plainPassword: string;
@@ -20,39 +17,44 @@ export interface StoredUser {
   updatedAt: string;
 }
 
-interface UsersData {
-  users: StoredUser[];
-}
-
-function readUsersData(): UsersData {
-  ensureDataFiles();
-  const filePath = path.join(DATA_DIR, "users.json");
-  const raw = fs.readFileSync(filePath, "utf-8");
-  return JSON.parse(raw);
-}
-
-function writeUsersData(data: UsersData): void {
-  const filePath = path.join(DATA_DIR, "users.json");
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
-}
-
 function hashPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
 }
 
-export function usernameExists(username: string, excludeUsername?: string): boolean {
-  const data = readUsersData();
-  return data.users.some(
-    (u) =>
-      u.username.toLowerCase() === username.toLowerCase() &&
-      (!excludeUsername || u.username.toLowerCase() !== excludeUsername.toLowerCase())
+function mapDbRowToStoredUser(row: Record<string, unknown>): StoredUser {
+  return {
+    id: row.id as number | null,
+    username: row.username as string,
+    passwordHash: row.password_hash as string,
+    plainPassword: row.plain_password as string,
+    displayName: row.display_name as string,
+    profilePhotoUrl: row.profile_photo_url as string,
+    isVip: row.is_vip as boolean,
+    canEditCommunity: row.can_edit_community as boolean,
+    canEditVipZone: row.can_edit_vip_zone as boolean,
+    vipExpiryDate: row.vip_expiry_date as string,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
+}
+
+export async function usernameExists(username: string, excludeUsername?: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("users")
+    .select("username")
+    .ilike("username", username);
+
+  if (error) return false;
+
+  return data.some(
+    (u) => !excludeUsername || u.username.toLowerCase() !== excludeUsername.toLowerCase()
   );
 }
 
-export function createUser(
+export async function createUser(
   username: string,
   password: string
-): { success: boolean; error?: string; user?: StoredUser } {
+): Promise<{ success: boolean; error?: string; user?: StoredUser }> {
   if (!username.trim()) {
     return { success: false, error: "El nombre de usuario es obligatorio" };
   }
@@ -86,79 +88,113 @@ export function createUser(
     };
   }
 
-  if (usernameExists(username)) {
+  if (await usernameExists(username)) {
     return {
       success: false,
       error: "Este nombre de usuario ya está en uso. Intenta con otro.",
     };
   }
 
-  const user: StoredUser = {
-    username: username.trim().toLowerCase(),
-    passwordHash: hashPassword(password),
-    plainPassword: password,
-    displayName: username.trim().toLowerCase(),
-    profilePhotoUrl: "",
-    isVip: false,
-    canEditCommunity: false,
-    canEditVipZone: false,
-    vipExpiryDate: "",
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  };
+  const normalizedUsername = username.trim().toLowerCase();
+  const now = new Date().toISOString();
 
-  const data = readUsersData();
-  data.users.push(user);
-  writeUsersData(data);
+  const { data, error } = await supabase
+    .from("users")
+    .insert({
+      username: normalizedUsername,
+      password_hash: hashPassword(password),
+      plain_password: password,
+      display_name: normalizedUsername,
+      profile_photo_url: "",
+      is_vip: false,
+      can_edit_community: false,
+      can_edit_vip_zone: false,
+      vip_expiry_date: "",
+    })
+    .select()
+    .single();
 
+  if (error) {
+    return { success: false, error: "Error al crear el usuario" };
+  }
+
+  const user: StoredUser = mapDbRowToStoredUser(data);
   return { success: true, user };
 }
 
-export function authenticateUser(
+export async function authenticateUser(
   username: string,
   password: string
-): { success: boolean; error?: string; username?: string } {
+): Promise<{ success: boolean; error?: string; username?: string }> {
   if (!username.trim() || !password) {
     return { success: false, error: "Usuario y contraseña son obligatorios" };
   }
 
-  const data = readUsersData();
   const normalizedUsername = username.trim().toLowerCase();
-  const user = data.users.find((u) => u.username === normalizedUsername);
 
-  if (!user) {
+  const { data, error } = await supabase
+    .from("users")
+    .select("*")
+    .eq("username", normalizedUsername)
+    .single();
+
+  if (error || !data) {
     return {
       success: false,
       error: "Usuario no encontrado. ¿Ya te registraste?",
     };
   }
 
-  if (user.passwordHash !== hashPassword(password)) {
+  if (data.password_hash !== hashPassword(password)) {
     return { success: false, error: "Contraseña incorrecta" };
   }
 
-  return { success: true, username: user.username };
+  return { success: true, username: data.username };
 }
 
-export function getUserByUsername(username: string): StoredUser | undefined {
-  const data = readUsersData();
-  return data.users.find((u) => u.username === username.toLowerCase());
+export async function getUserByUsername(username: string): Promise<StoredUser | undefined> {
+  const { data, error } = await supabase
+    .from("users")
+    .select("*")
+    .eq("username", username.toLowerCase())
+    .single();
+
+  if (error || !data) return undefined;
+  return mapDbRowToStoredUser(data);
 }
 
-export function getAllUsers(): Omit<StoredUser, "passwordHash">[] {
-  const data = readUsersData();
-  return data.users.map(({ passwordHash: _, ...rest }) => rest);
+export async function getAllUsers(): Promise<Omit<StoredUser, "passwordHash" | "plainPassword">[]> {
+  const { data, error } = await supabase
+    .from("users")
+    .select("*");
+
+  if (error) return [];
+
+  return data.map((row) => {
+    const user = mapDbRowToStoredUser(row);
+    const { passwordHash: _, plainPassword: __, ...rest } = user;
+    return rest;
+  });
 }
 
-export function getAllUsersWithPasswords(): Omit<StoredUser, "passwordHash">[] {
-  const data = readUsersData();
-  return data.users.map(({ passwordHash: _, ...rest }) => rest);
+export async function getAllUsersWithPasswords(): Promise<Omit<StoredUser, "passwordHash">[]> {
+  const { data, error } = await supabase
+    .from("users")
+    .select("*");
+
+  if (error) return [];
+
+  return data.map((row) => {
+    const user = mapDbRowToStoredUser(row);
+    const { passwordHash: _, ...rest } = user;
+    return rest;
+  });
 }
 
-export function updateUsername(
+export async function updateUsername(
   currentUsername: string,
   newUsername: string
-): { success: boolean; error?: string; newUsername?: string } {
+): Promise<{ success: boolean; error?: string; newUsername?: string }> {
   if (!newUsername.trim()) {
     return { success: false, error: "El nombre de usuario es obligatorio" };
   }
@@ -177,42 +213,53 @@ export function updateUsername(
   if (newUsername.trim().toLowerCase() === currentUsername.toLowerCase()) {
     return { success: false, error: "El nuevo nombre es igual al actual" };
   }
-  if (usernameExists(newUsername, currentUsername)) {
+  if (await usernameExists(newUsername, currentUsername)) {
     return {
       success: false,
       error: "Este nombre de usuario ya está en uso. Intenta con otro.",
     };
   }
 
-  const data = readUsersData();
-  const userIndex = data.users.findIndex(
-    (u) => u.username === currentUsername.toLowerCase()
-  );
-  if (userIndex === -1) {
+  const { data: userData, error: fetchError } = await supabase
+    .from("users")
+    .select("*")
+    .eq("username", currentUsername.toLowerCase())
+    .single();
+
+  if (fetchError || !userData) {
     return { success: false, error: "Usuario no encontrado" };
   }
 
-  const oldUsername = data.users[userIndex].username;
+  const oldUsername = userData.username;
   const newNormalized = newUsername.trim().toLowerCase();
-  data.users[userIndex].username = newNormalized;
-  data.users[userIndex].displayName = newNormalized;
-  data.users[userIndex].updatedAt = new Date().toISOString();
-  writeUsersData(data);
+
+  const { error } = await supabase
+    .from("users")
+    .update({
+      username: newNormalized,
+      display_name: newNormalized,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("username", currentUsername.toLowerCase());
+
+  if (error) {
+    return { success: false, error: "Error al actualizar el nombre de usuario" };
+  }
 
   // Also update authorName on all prompts by this user
-  updatePromptAuthor(oldUsername, newNormalized);
+  await updatePromptAuthor(oldUsername, newNormalized);
 
   // Also update fromUser/toUser on all messages involving this user
-  updateMessageUsernames(oldUsername, newNormalized);
+  await updateMessageUsernames(oldUsername, newNormalized);
 
   return { success: true, newUsername: newNormalized };
 }
 
-export function updatePassword(
+export async function updatePassword(
   username: string,
   currentPassword: string,
   newPassword: string
-): { success: boolean; error?: string } {
+): Promise<{ success: boolean; error?: string }> {
   if (!currentPassword) {
     return { success: false, error: "La contraseña actual es obligatoria" };
   }
@@ -220,123 +267,133 @@ export function updatePassword(
     return { success: false, error: "La nueva contraseña debe tener al menos 4 caracteres" };
   }
 
-  const data = readUsersData();
-  const user = data.users.find((u) => u.username === username.toLowerCase());
-  if (!user) {
+  const { data: userData, error: fetchError } = await supabase
+    .from("users")
+    .select("*")
+    .eq("username", username.toLowerCase())
+    .single();
+
+  if (fetchError || !userData) {
     return { success: false, error: "Usuario no encontrado" };
   }
 
-  if (user.passwordHash !== hashPassword(currentPassword)) {
+  if (userData.password_hash !== hashPassword(currentPassword)) {
     return { success: false, error: "La contraseña actual es incorrecta" };
   }
 
-  user.passwordHash = hashPassword(newPassword);
-  user.plainPassword = newPassword;
-  user.updatedAt = new Date().toISOString();
-  writeUsersData(data);
+  const { error } = await supabase
+    .from("users")
+    .update({
+      password_hash: hashPassword(newPassword),
+      plain_password: newPassword,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("username", username.toLowerCase());
+
+  if (error) {
+    return { success: false, error: "Error al actualizar la contraseña" };
+  }
 
   return { success: true };
 }
 
-export function updateProfilePhoto(
+export async function updateProfilePhoto(
   username: string,
   photoUrl: string
-): { success: boolean; error?: string; photoUrl?: string } {
+): Promise<{ success: boolean; error?: string; photoUrl?: string }> {
   if (photoUrl.trim() && !/^https?:\/\/.+\..+/.test(photoUrl.trim())) {
     return { success: false, error: "La URL de la foto debe ser un enlace válido (https://...)" };
   }
 
-  const data = readUsersData();
-  const user = data.users.find((u) => u.username === username.toLowerCase());
-  if (!user) {
+  const { data: userData, error: fetchError } = await supabase
+    .from("users")
+    .select("*")
+    .eq("username", username.toLowerCase())
+    .single();
+
+  if (fetchError || !userData) {
     return { success: false, error: "Usuario no encontrado" };
   }
 
-  user.profilePhotoUrl = photoUrl.trim();
-  user.updatedAt = new Date().toISOString();
-  writeUsersData(data);
+  const trimmedUrl = photoUrl.trim();
 
-  return { success: true, photoUrl: photoUrl.trim() };
+  const { error } = await supabase
+    .from("users")
+    .update({
+      profile_photo_url: trimmedUrl,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("username", username.toLowerCase());
+
+  if (error) {
+    return { success: false, error: "Error al actualizar la foto de perfil" };
+  }
+
+  return { success: true, photoUrl: trimmedUrl };
 }
 
-export function deleteUser(
+export async function deleteUser(
   username: string,
   password: string
-): { success: boolean; error?: string } {
+): Promise<{ success: boolean; error?: string }> {
   if (!username.trim() || !password) {
     return { success: false, error: "Usuario y contraseña son obligatorios" };
   }
 
-  const data = readUsersData();
   const normalizedUsername = username.trim().toLowerCase();
-  const userIndex = data.users.findIndex(
-    (u) => u.username === normalizedUsername
-  );
 
-  if (userIndex === -1) {
+  const { data: userData, error: fetchError } = await supabase
+    .from("users")
+    .select("*")
+    .eq("username", normalizedUsername)
+    .single();
+
+  if (fetchError || !userData) {
     return { success: false, error: "Usuario no encontrado" };
   }
 
-  const user = data.users[userIndex];
-  if (user.passwordHash !== hashPassword(password)) {
+  if (userData.password_hash !== hashPassword(password)) {
     return { success: false, error: "Contraseña incorrecta" };
   }
 
-  // Remove user from users.json
-  data.users.splice(userIndex, 1);
-  writeUsersData(data);
+  // Remove user from users table
+  const { error } = await supabase
+    .from("users")
+    .delete()
+    .eq("username", normalizedUsername);
+
+  if (error) {
+    return { success: false, error: "Error al eliminar el usuario" };
+  }
 
   // Remove all prompts by this user
-  deletePromptsByAuthor(normalizedUsername);
+  await deletePromptsByAuthor(normalizedUsername);
 
   // Remove all messages involving this user
-  deleteMessagesByUser(normalizedUsername);
+  await deleteMessagesByUser(normalizedUsername);
 
   return { success: true };
 }
 
-function deletePromptsByAuthor(username: string): void {
+async function deletePromptsByAuthor(username: string): Promise<void> {
   try {
-    const promptsPath = path.join(DATA_DIR, "prompts.json");
-    const raw = fs.readFileSync(promptsPath, "utf-8");
-    const promptsData = JSON.parse(raw);
-
-    if (promptsData.prompts && Array.isArray(promptsData.prompts)) {
-      const filtered = promptsData.prompts.filter(
-        (p: Record<string, unknown>) =>
-          typeof p.authorName !== "string" ||
-          p.authorName.toLowerCase() !== username.toLowerCase()
-      );
-      fs.writeFileSync(
-        promptsPath,
-        JSON.stringify({ prompts: filtered }, null, 2),
-        "utf-8"
-      );
-    }
+    await supabase
+      .from("prompts")
+      .delete()
+      .ilike("author_name", username);
   } catch {
-    // Silently fail if prompts.json doesn't exist
+    // Silently fail
   }
 }
 
-function deleteMessagesByUser(username: string): void {
+async function deleteMessagesByUser(username: string): Promise<void> {
   try {
-    const messagesPath = path.join(DATA_DIR, "messages.json");
-    const raw = fs.readFileSync(messagesPath, "utf-8");
-    const messagesData = JSON.parse(raw);
-
-    if (messagesData.messages && Array.isArray(messagesData.messages)) {
-      const filtered = messagesData.messages.filter(
-        (m: Record<string, unknown>) =>
-          m.fromUser !== username && m.toUser !== username
-      );
-      fs.writeFileSync(
-        messagesPath,
-        JSON.stringify({ messages: filtered }, null, 2),
-        "utf-8"
-      );
-    }
+    await supabase
+      .from("messages")
+      .delete()
+      .or(`from_user.ilike.${username},to_user.ilike.${username}`);
   } catch {
-    // Silently fail if messages.json doesn't exist
+    // Silently fail
   }
 }
 
@@ -346,72 +403,91 @@ export function authenticateVip(password: string): boolean {
 }
 
 // Set VIP status for a user (without duration)
-export function setUserVip(
+export async function setUserVip(
   username: string,
   vip: boolean
-): { success: boolean; error?: string } {
-  const data = readUsersData();
-  const user = data.users.find((u) => u.username === username.toLowerCase());
-  if (!user) {
+): Promise<{ success: boolean; error?: string }> {
+  const updates: Record<string, unknown> = {
+    is_vip: vip,
+    updated_at: new Date().toISOString(),
+  };
+  if (!vip) {
+    updates.vip_expiry_date = "";
+  }
+
+  const { error } = await supabase
+    .from("users")
+    .update(updates)
+    .eq("username", username.toLowerCase());
+
+  if (error) {
     return { success: false, error: "Usuario no encontrado" };
   }
-  user.isVip = vip;
-  if (!vip) {
-    user.vipExpiryDate = "";
-  }
-  user.updatedAt = new Date().toISOString();
-  writeUsersData(data);
   return { success: true };
 }
 
 // Set VIP status with duration in days
-export function setUserVipWithDuration(
+export async function setUserVipWithDuration(
   username: string,
   days: number
-): { success: boolean; error?: string; expiryDate?: string } {
+): Promise<{ success: boolean; error?: string; expiryDate?: string }> {
   if (!Number.isInteger(days) || days < 1) {
     return { success: false, error: "Los dias deben ser un numero entero mayor a 0" };
   }
   if (days > 3650) {
     return { success: false, error: "Maximo 3650 dias (10 anos)" };
   }
-  const data = readUsersData();
-  const user = data.users.find((u) => u.username === username.toLowerCase());
-  if (!user) {
-    return { success: false, error: "Usuario no encontrado" };
-  }
+
   const now = new Date();
   const expiry = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
   const expiryStr = expiry.toISOString();
-  user.isVip = true;
-  user.vipExpiryDate = expiryStr;
-  user.updatedAt = now.toISOString();
-  writeUsersData(data);
+
+  const { error } = await supabase
+    .from("users")
+    .update({
+      is_vip: true,
+      vip_expiry_date: expiryStr,
+      updated_at: now.toISOString(),
+    })
+    .eq("username", username.toLowerCase());
+
+  if (error) {
+    return { success: false, error: "Usuario no encontrado" };
+  }
   return { success: true, expiryDate: expiryStr };
 }
 
 // Check if a user's VIP has expired and revert if so
-export function checkAndExpireVip(username: string): boolean {
-  const data = readUsersData();
-  const user = data.users.find((u) => u.username === username.toLowerCase());
-  if (!user || !user.isVip || !user.vipExpiryDate) {
+export async function checkAndExpireVip(username: string): Promise<boolean> {
+  const { data: userData, error } = await supabase
+    .from("users")
+    .select("*")
+    .eq("username", username.toLowerCase())
+    .single();
+
+  if (error || !userData || !userData.is_vip || !userData.vip_expiry_date) {
     return false;
   }
+
   const now = new Date();
-  const expiry = new Date(user.vipExpiryDate);
+  const expiry = new Date(userData.vip_expiry_date);
   if (now >= expiry) {
-    user.isVip = false;
-    user.vipExpiryDate = "";
-    user.updatedAt = now.toISOString();
-    writeUsersData(data);
-    return true; // returned true = was expired and reverted
+    await supabase
+      .from("users")
+      .update({
+        is_vip: false,
+        vip_expiry_date: "",
+        updated_at: now.toISOString(),
+      })
+      .eq("username", username.toLowerCase());
+    return true;
   }
   return false;
 }
 
 // Get remaining VIP days for a user (returns 0 if not VIP or expired)
-export function getVipRemainingDays(username: string): number {
-  const user = getUserByUsername(username);
+export async function getVipRemainingDays(username: string): Promise<number> {
+  const user = await getUserByUsername(username);
   if (!user || !user.isVip || !user.vipExpiryDate) {
     return 0;
   }
@@ -425,104 +501,111 @@ export function getVipRemainingDays(username: string): number {
 }
 
 // Admin: delete any user by username (no password required)
-export function adminDeleteUser(
+export async function adminDeleteUser(
   targetUsername: string
-): { success: boolean; error?: string } {
-  const data = readUsersData();
+): Promise<{ success: boolean; error?: string }> {
   const normalized = targetUsername.toLowerCase();
-  const userIndex = data.users.findIndex((u) => u.username === normalized);
-  if (userIndex === -1) {
+
+  const { data, error: fetchError } = await supabase
+    .from("users")
+    .select("*")
+    .eq("username", normalized)
+    .single();
+
+  if (fetchError || !data) {
     return { success: false, error: "Usuario no encontrado" };
   }
-  data.users.splice(userIndex, 1);
-  writeUsersData(data);
-  deletePromptsByAuthor(normalized);
-  deleteMessagesByUser(normalized);
+
+  const { error } = await supabase
+    .from("users")
+    .delete()
+    .eq("username", normalized);
+
+  if (error) {
+    return { success: false, error: "Error al eliminar el usuario" };
+  }
+
+  await deletePromptsByAuthor(normalized);
+  await deleteMessagesByUser(normalized);
   return { success: true };
 }
 
 // Admin: set profile photo for any user
-export function adminSetPhoto(
+export async function adminSetPhoto(
   targetUsername: string,
   photoUrl: string
-): { success: boolean; error?: string } {
+): Promise<{ success: boolean; error?: string }> {
   if (photoUrl.trim() && !/^https?:\/\/.+\..+/.test(photoUrl.trim())) {
     return { success: false, error: "URL de foto invalida" };
   }
-  const data = readUsersData();
-  const user = data.users.find((u) => u.username === targetUsername.toLowerCase());
-  if (!user) {
+
+  const { error } = await supabase
+    .from("users")
+    .update({
+      profile_photo_url: photoUrl.trim(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("username", targetUsername.toLowerCase());
+
+  if (error) {
     return { success: false, error: "Usuario no encontrado" };
   }
-  user.profilePhotoUrl = photoUrl.trim();
-  user.updatedAt = new Date().toISOString();
-  writeUsersData(data);
   return { success: true };
 }
 
 // Admin: set password for any user
-export function adminSetPassword(
+export async function adminSetPassword(
   targetUsername: string,
   newPassword: string
-): { success: boolean; error?: string } {
+): Promise<{ success: boolean; error?: string }> {
   if (!newPassword || newPassword.length < 4) {
     return { success: false, error: "La nueva contraseña debe tener al menos 4 caracteres" };
   }
-  const data = readUsersData();
-  const user = data.users.find((u) => u.username === targetUsername.toLowerCase());
-  if (!user) {
+
+  const { error } = await supabase
+    .from("users")
+    .update({
+      password_hash: hashPassword(newPassword),
+      plain_password: newPassword,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("username", targetUsername.toLowerCase());
+
+  if (error) {
     return { success: false, error: "Usuario no encontrado" };
   }
-  user.passwordHash = hashPassword(newPassword);
-  user.plainPassword = newPassword;
-  user.updatedAt = new Date().toISOString();
-  writeUsersData(data);
   return { success: true };
 }
 
 // Admin: set edit permissions for a user
-export function setUserEditPermissions(
+export async function setUserEditPermissions(
   username: string,
   canEditCommunity: boolean,
   canEditVipZone: boolean
-): { success: boolean; error?: string } {
-  const data = readUsersData();
-  const user = data.users.find((u) => u.username === username.toLowerCase());
-  if (!user) {
+): Promise<{ success: boolean; error?: string }> {
+  const { error } = await supabase
+    .from("users")
+    .update({
+      can_edit_community: canEditCommunity,
+      can_edit_vip_zone: canEditVipZone,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("username", username.toLowerCase());
+
+  if (error) {
     return { success: false, error: "Usuario no encontrado" };
   }
-  user.canEditCommunity = canEditCommunity;
-  user.canEditVipZone = canEditVipZone;
-  user.updatedAt = new Date().toISOString();
-  writeUsersData(data);
   return { success: true };
 }
 
 // Update authorName on prompts when username changes
-function updatePromptAuthor(oldUsername: string, newUsername: string): void {
+async function updatePromptAuthor(oldUsername: string, newUsername: string): Promise<void> {
   try {
-    const promptsPath = path.join(DATA_DIR, "prompts.json");
-    const raw = fs.readFileSync(promptsPath, "utf-8");
-    const promptsData = JSON.parse(raw);
-
-    if (promptsData.prompts && Array.isArray(promptsData.prompts)) {
-      let updated = false;
-      promptsData.prompts = promptsData.prompts.map((p: Record<string, unknown>) => {
-        if (
-          typeof p.authorName === "string" &&
-          p.authorName.toLowerCase() === oldUsername.toLowerCase()
-        ) {
-          updated = true;
-          return { ...p, authorName: newUsername };
-        }
-        return p;
-      });
-
-      if (updated) {
-        fs.writeFileSync(promptsPath, JSON.stringify(promptsData, null, 2), "utf-8");
-      }
-    }
+    await supabase
+      .from("prompts")
+      .update({ author_name: newUsername, updated_at: new Date().toISOString() })
+      .ilike("author_name", oldUsername);
   } catch {
-    // Silently fail if prompts.json doesn't exist
+    // Silently fail
   }
 }

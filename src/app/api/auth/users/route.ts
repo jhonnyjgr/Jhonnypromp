@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getAllUsers, getUserByUsername } from "@/lib/users-store";
+import { getAllUsers } from "@/lib/users-store";
 
 export async function GET() {
   try {
-    const users = getAllUsers();
+    const users = await getAllUsers();
     return NextResponse.json({ users });
   } catch {
     return NextResponse.json(

@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if username exists
-    if (usernameExists(username)) {
+    if (await usernameExists(username)) {
       return NextResponse.json(
         {
           error:
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = createUser(username, password);
+    const result = await createUser(username, password);
 
     if (!result.success) {
       return NextResponse.json(

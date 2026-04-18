@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = authenticateUser(username, password);
+    const result = await authenticateUser(username, password);
 
     if (!result.success) {
       return NextResponse.json(
@@ -23,16 +23,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Check VIP expiry before returning data
-    const expired = checkAndExpireVip(result.username!);
+    const expired = await checkAndExpireVip(result.username!);
 
     // Fetch user data to return photo and VIP status
-    const user = getUserByUsername(result.username!);
+    const user = await getUserByUsername(result.username!);
     const profilePhotoUrl = user?.profilePhotoUrl ?? "";
     const isVip = user?.isVip ?? false;
     const canEditCommunity = user?.canEditCommunity ?? false;
     const canEditVipZone = user?.canEditVipZone ?? false;
     const vipExpiryDate = user?.vipExpiryDate ?? "";
-    const vipRemainingDays = getVipRemainingDays(result.username!);
+    const vipRemainingDays = await getVipRemainingDays(result.username!);
 
     return NextResponse.json({
       message: "Inicio de sesión exitoso",

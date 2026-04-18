@@ -7,7 +7,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const prompt = getPromptById(id);
+    const prompt = await getPromptById(id);
     if (!prompt) {
       return NextResponse.json(
         { error: "Prompt no encontrado" },
@@ -35,7 +35,7 @@ export async function PUT(
 ) {
   try {
     const { id } = await params;
-    const existingPrompt = getPromptById(id);
+    const existingPrompt = await getPromptById(id);
     if (!existingPrompt) {
       return NextResponse.json(
         { error: "Prompt no encontrado" },
@@ -44,7 +44,7 @@ export async function PUT(
     }
 
     const body = await request.json();
-    const updated = updatePrompt(id, body);
+    const updated = await updatePrompt(id, body);
 
     if (!updated) {
       return NextResponse.json(
@@ -68,7 +68,7 @@ export async function DELETE(
 ) {
   try {
     const { id } = await params;
-    const existingPrompt = getPromptById(id);
+    const existingPrompt = await getPromptById(id);
     if (!existingPrompt) {
       return NextResponse.json(
         { error: "Prompt no encontrado" },
@@ -76,7 +76,7 @@ export async function DELETE(
       );
     }
 
-    const success = deletePrompt(id);
+    const success = await deletePrompt(id);
     if (!success) {
       return NextResponse.json(
         { error: "Error al eliminar el prompt" },

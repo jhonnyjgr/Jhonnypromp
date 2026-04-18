@@ -1,145 +1,210 @@
-import fs from "fs";
-import path from "path";
+import { supabase } from "@/lib/supabase";
 import type { Prompt, PromptWithAuthor } from "@/types";
-import { ensureDataFiles, getDataDir } from "@/lib/data-init";
 
-const DATA_DIR = getDataDir();
-
-function readJSON<T>(filename: string): T {
-  ensureDataFiles();
-  const filePath = path.join(DATA_DIR, filename);
-  const raw = fs.readFileSync(filePath, "utf-8");
-  return JSON.parse(raw);
-}
-
-function writeJSON<T>(filename: string, data: T): void {
-  const filePath = path.join(DATA_DIR, filename);
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
+function mapDbRowToPrompt(row: Record<string, unknown>): Prompt {
+  return {
+    id: row.id as string,
+    authorName: row.author_name as string,
+    title: row.title as string,
+    content: row.content as string,
+    category: row.category as Prompt["category"],
+    isPublic: row.is_public as boolean,
+    isVipOnly: row.is_vip_only as boolean,
+    imageUrl: row.image_url as string,
+    copyCount: (row.copy_count as number) ?? 0,
+    createdAt: row.created_at as string,
+    updatedAt: row.updated_at as string,
+  };
 }
 
 // ==================== PROMPTS ====================
 
-interface PromptsData {
-  prompts: Prompt[];
+export async function getPrompts(): Promise<Prompt[]> {
+  const { data, error } = await supabase
+    .from("prompts")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error || !data) return [];
+  return data.map(mapDbRowToPrompt);
 }
 
-export function getPrompts(): Prompt[] {
-  const data = readJSON<PromptsData>("prompts.json");
-  return data.prompts;
+export async function getPromptById(id: string): Promise<Prompt | undefined> {
+  const { data, error } = await supabase
+    .from("prompts")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error || !data) return undefined;
+  return mapDbRowToPrompt(data);
 }
 
-export function getPromptById(id: string): Prompt | undefined {
-  const prompts = getPrompts();
-  return prompts.find((p) => p.id === id);
+export async function getPromptsByAuthor(authorName: string): Promise<Prompt[]> {
+  const { data, error } = await supabase
+    .from("prompts")
+    .select("*")
+    .ilike("author_name", authorName)
+    .order("created_at", { ascending: false });
+
+  if (error || !data) return [];
+  return data.map(mapDbRowToPrompt);
 }
 
-export function getPromptsByAuthor(authorName: string): Prompt[] {
-  const prompts = getPrompts();
-  return prompts.filter(
-    (p) => p.authorName.toLowerCase() === authorName.toLowerCase()
-  );
+export async function getPublicPrompts(): Promise<Prompt[]> {
+  const { data, error } = await supabase
+    .from("prompts")
+    .select("*")
+    .eq("is_public", true)
+    .order("created_at", { ascending: false });
+
+  if (error || !data) return [];
+  return data.map(mapDbRowToPrompt);
 }
 
-export function getPublicPrompts(): Prompt[] {
-  const prompts = getPrompts();
-  return prompts.filter((p) => p.isPublic);
-}
-
-export function getPromptsWithAuthor(): PromptWithAuthor[] {
-  const prompts = getPrompts();
+export async function getPromptsWithAuthor(): Promise<PromptWithAuthor[]> {
+  const prompts = await getPrompts();
   return prompts.map((p) => ({
     ...p,
     authorUsername: p.authorName,
   }));
 }
 
-export function getPublicPromptsWithAuthor(): PromptWithAuthor[] {
-  const prompts = getPublicPrompts();
+export async function getPublicPromptsWithAuthor(): Promise<PromptWithAuthor[]> {
+  const prompts = await getPublicPrompts();
   return prompts.map((p) => ({
     ...p,
     authorUsername: p.authorName,
   }));
 }
 
-export function createPrompt(
+export async function createPrompt(
   prompt: Omit<Prompt, "id" | "createdAt" | "updatedAt" | "copyCount">
-): Prompt {
-  const prompts = getPrompts();
-  const now = new Date().toISOString();
-  const newPrompt: Prompt = {
-    ...prompt,
-    id: `prompt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    copyCount: 0,
-    createdAt: now,
-    updatedAt: now,
-  };
-  prompts.push(newPrompt);
-  writeJSON("prompts.json", { prompts });
-  return newPrompt;
+): Promise<Prompt> {
+  const id = `prompt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+  const { data, error } = await supabase
+    .from("prompts")
+    .insert({
+      id,
+      author_name: prompt.authorName,
+      title: prompt.title,
+      content: prompt.content,
+      category: prompt.category,
+      is_public: prompt.isPublic,
+      is_vip_only: prompt.isVipOnly,
+      image_url: prompt.imageUrl,
+      copy_count: 0,
+    })
+    .select()
+    .single();
+
+  if (error || !data) {
+    // Return a fallback prompt object
+    const now = new Date().toISOString();
+    return {
+      ...prompt,
+      id,
+      copyCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
+
+  return mapDbRowToPrompt(data);
 }
 
-export function getPublicVipPromptsWithAuthor(): PromptWithAuthor[] {
-  const prompts = getPrompts();
-  return prompts
-    .filter((p) => p.isPublic && p.isVipOnly)
-    .map((p) => ({
-      ...p,
-      authorUsername: p.authorName,
-    }));
+export async function getPublicVipPromptsWithAuthor(): Promise<PromptWithAuthor[]> {
+  const { data, error } = await supabase
+    .from("prompts")
+    .select("*")
+    .eq("is_public", true)
+    .eq("is_vip_only", true)
+    .order("created_at", { ascending: false });
+
+  if (error || !data) return [];
+  return data.map((row) => {
+    const p = mapDbRowToPrompt(row);
+    return { ...p, authorUsername: p.authorName };
+  });
 }
 
-export function getPublicNonVipPromptsWithAuthor(): PromptWithAuthor[] {
-  const prompts = getPrompts();
-  return prompts
-    .filter((p) => p.isPublic && !p.isVipOnly)
-    .map((p) => ({
-      ...p,
-      authorUsername: p.authorName,
-    }));
+export async function getPublicNonVipPromptsWithAuthor(): Promise<PromptWithAuthor[]> {
+  const { data, error } = await supabase
+    .from("prompts")
+    .select("*")
+    .eq("is_public", true)
+    .eq("is_vip_only", false)
+    .order("created_at", { ascending: false });
+
+  if (error || !data) return [];
+  return data.map((row) => {
+    const p = mapDbRowToPrompt(row);
+    return { ...p, authorUsername: p.authorName };
+  });
 }
 
-export function updatePrompt(
+export async function updatePrompt(
   id: string,
   updates: Partial<Pick<Prompt, "title" | "content" | "category" | "isPublic" | "isVipOnly" | "imageUrl">>
-): Prompt | null {
-  const prompts = getPrompts();
-  const index = prompts.findIndex((p) => p.id === id);
-  if (index === -1) return null;
+): Promise<Prompt | null> {
+  const existing = await getPromptById(id);
+  if (!existing) return null;
 
-  const updatedPrompt: Prompt = {
-    ...prompts[index],
-    ...updates,
-    updatedAt: new Date().toISOString(),
+  const dbUpdates: Record<string, unknown> = {
+    updated_at: new Date().toISOString(),
   };
-  // If VIP-only is toggled on, automatically make it public
-  if (updatedPrompt.isVipOnly) {
-    updatedPrompt.isPublic = true;
-  }
-  prompts[index] = updatedPrompt;
-  writeJSON("prompts.json", { prompts });
-  return prompts[index];
+
+  if (updates.title !== undefined) dbUpdates.title = updates.title;
+  if (updates.content !== undefined) dbUpdates.content = updates.content;
+  if (updates.category !== undefined) dbUpdates.category = updates.category;
+  if (updates.imageUrl !== undefined) dbUpdates.image_url = updates.imageUrl;
+
+  // Handle VIP-only / public logic
+  const finalIsVipOnly = updates.isVipOnly !== undefined ? updates.isVipOnly : existing.isVipOnly;
+  const finalIsPublic = finalIsVipOnly ? true : (updates.isPublic !== undefined ? updates.isPublic : existing.isPublic);
+
+  dbUpdates.is_public = finalIsPublic;
+  dbUpdates.is_vip_only = finalIsVipOnly;
+
+  const { data, error } = await supabase
+    .from("prompts")
+    .update(dbUpdates)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error || !data) return null;
+  return mapDbRowToPrompt(data);
 }
 
-export function deletePrompt(id: string): boolean {
-  const prompts = getPrompts();
-  const filtered = prompts.filter((p) => p.id !== id);
-  if (filtered.length === prompts.length) return false;
-  writeJSON("prompts.json", { prompts: filtered });
-  return true;
+export async function deletePrompt(id: string): Promise<boolean> {
+  const { error } = await supabase
+    .from("prompts")
+    .delete()
+    .eq("id", id);
+
+  return !error;
 }
 
-export function incrementCopyCount(id: string): Prompt | null {
-  const prompts = getPrompts();
-  const index = prompts.findIndex((p) => p.id === id);
-  if (index === -1) return null;
+export async function incrementCopyCount(id: string): Promise<Prompt | null> {
+  // First fetch current copy count
+  const existing = await getPromptById(id);
+  if (!existing) return null;
 
-  prompts[index].copyCount += 1;
-  writeJSON("prompts.json", { prompts });
-  return prompts[index];
+  const { data, error } = await supabase
+    .from("prompts")
+    .update({ copy_count: existing.copyCount + 1 })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error || !data) return null;
+  return mapDbRowToPrompt(data);
 }
 
-export function getStats() {
-  const prompts = getPrompts();
+export async function getStats() {
+  const prompts = await getPrompts();
   const publicPrompts = prompts.filter((p) => p.isPublic);
   const uniqueAuthors = new Set(prompts.map((p) => p.authorName.toLowerCase()));
   return {
