@@ -50,5 +50,9 @@ test
 prompt
 
 server.log
+
 # Skills directory
 /skills/
+
+# Data directory (users, prompts, messages - created at runtime)
+/data/
